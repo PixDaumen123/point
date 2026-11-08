@@ -84,14 +84,12 @@
   .bubble.ev{background:radial-gradient(circle at 35% 30%,#a78bfa,#6d28d9);--tip:#6d28d9;border-radius:30%}
   .bubble.ev::after{display:none}
   .bubble.priv{border:2px dashed #fff8}
+  .bubble.boost{box-shadow:0 0 0 3px #f5c518,0 0 22px 6px #f5c518aa}
+  .boostTag{color:#f5c518;font-size:11.5px;font-weight:600}
   .bubble.offi{background:radial-gradient(circle at 35% 30%,#5aa9ff,#1d4ed8);--tip:#1d4ed8;border:2px solid #f5c518}
   .tag.off{color:#9cc7ff;border-color:#2b4f8a}
   .offb{font-size:12px}
   #wx{top:62px;right:12px;padding:6px 10px;font-size:13px;cursor:pointer;display:flex;gap:6px;align-items:center}
-  #camBtn{top:104px;right:12px;padding:6px 11px;font-size:13px;color:var(--text);border-radius:12px}
-  #camBtn.on{border-color:#4da3ff;color:#9cc7ff}
-  .cam{width:26px;height:26px;border-radius:50%;background:#171a21e6;border:1.5px solid #4a5262;display:flex;align-items:center;justify-content:center;font-size:13px;box-shadow:0 2px 6px #0008}
-  .cam.yt{border-color:#ff4d3d}.cam.img{border-color:#4da3ff}
   #wx .wxa{color:#111;border-radius:999px;padding:1px 7px;font-weight:700;font-size:12px}
   .pl-wrap{background:none;border:none}
   .pl{width:22px;height:22px;border-radius:50%;background:#171a21d9;border:1px solid #4a5262;display:flex;align-items:center;justify-content:center;font-size:12px;box-shadow:0 2px 6px #0007}
@@ -167,7 +165,6 @@
     #mapType button{flex:1;padding:7px 6px;font-size:12.5px;white-space:nowrap}
     #search{top:58px;left:60px;right:12px;width:auto}
     #wx{top:104px;right:12px}
-    #camBtn{top:146px;right:12px}
     #timeline{left:8px;right:8px;bottom:8px;max-width:none;flex-wrap:nowrap;overflow-x:auto;padding:6px 8px}
     #timeline button,#timeline input,#timeline select{flex:none;padding:6px 8px}
     #tlLabel{display:none}
@@ -347,8 +344,8 @@ if (!S.device) { S.device = rid().replace(/-/g, ""); lsSet("point-device", S.dev
 
 const mapUser = r => ({id: r.id, badge: r.badge, badgeTitle: r.badge_title, name: r.handle || r.name, rawName: r.name, handle: r.handle, bio: r.bio || "", joined: r.joined, verified: r.verified, minor: r.minor, points: r.points || 0,
   avatar: r.avatar_url, cover: r.cover && !/^https:/.test(r.cover) ? r.cover : COVERS[0], coverImg: r.cover && /^https:/.test(r.cover) ? r.cover : null,
-  links: r.links || {}, sponsor: r.sponsor, settings: {privacy: r.privacy, dmFrom: r.dm_from, hideHistory: r.hide_history}});
-const mapPost = r => ({id: r.id, uid: r.uid || (S.myPosts.has(r.id) ? S.me : null), badge: r.author_badge, badge_title: r.author_badge_title, kind: r.kind, title: r.title, text: r.text, event_at: r.event_at,
+  links: r.links || {}, sponsor: r.sponsor, sponsorUntil: r.sponsor_until, settings: {privacy: r.privacy, dmFrom: r.dm_from, hideHistory: r.hide_history}});
+const mapPost = r => ({id: r.id, boost_until: r.boost_until, uid: r.uid || (S.myPosts.has(r.id) ? S.me : null), badge: r.author_badge, badge_title: r.author_badge_title, kind: r.kind, title: r.title, text: r.text, event_at: r.event_at,
   lat: r.lat, lng: r.lng, gps: r.gps, anon: r.anon, sensitive: r.sensitive, media_url: r.media_url, media_type: r.media_type, created_at: r.created_at,
   link: r.link_url || "", recorded_at: r.recorded_at, in_app: r.in_app, ad: r.is_ad, author_verified: r.author_verified, verified_post: r.verified_post,
   c: +r.confirms || 0, d: +r.disputes || 0, nComments: +r.comments || 0, nGoing: +r.going || 0, nViews: +r.views || 0});
@@ -393,7 +390,7 @@ function canDM(to) {
 
 /* ======================= Laden ======================= */
 async function loadUsers() {
-  const rows = await q(sb.from("profiles").select("id,name,handle,bio,joined,verified,minor,points,avatar_url,cover,links,sponsor,privacy,dm_from,hide_history,badge,badge_title").limit(5000));
+  const rows = await q(sb.from("profiles").select("id,name,handle,bio,joined,verified,minor,points,avatar_url,cover,links,sponsor,sponsor_until,privacy,dm_from,hide_history,badge,badge_title").limit(5000));
   S.users = {}; rows.forEach(r => S.users[r.id] = mapUser(r));
 }
 async function loadSocial() {
@@ -437,7 +434,7 @@ async function refresh(full) {
   if (loading) return; loading = true;
   try {
     if (full) await Promise.all([loadUsers(), loadAds()]);
-    await loadMine();
+    await Promise.all([loadMine(), loadWallet()]);
     await Promise.all([loadPosts(), loadSocial()]);
     render(true);
   } catch (e) { console.error(e); toast("Fehler beim Laden: " + errText(e)); }
@@ -555,6 +552,7 @@ function bubbleIcon(p) {
   if (p.anon) cls += " priv";
   else if (S.me && p.uid && p.uid !== S.me) { if (areFriends(S.me, p.uid)) cls += " fr"; else if (isFollowing(S.me, p.uid)) cls += " fol"; }
   if (p.badge && !ev) cls = cls.replace(/ (ok|bad)/, "") + " offi";
+  if (isBoosted(p)) cls += " boost";
   const fresh = tl.mode === "live" && !ev && age < 15 * 6e4 ? " fresh" : "";
   const approx = p.anon && !tiny ? '<span class="approx" title="Ungefährer Ort (versteckt gepostet)">≈</span>' : "";
   const label = tiny ? (ev ? "📅" : "") : ev ? `📅<small>${p.nGoing} gehen hin</small>`
@@ -629,8 +627,8 @@ const av = u => `<span class="av">${avInner(u)}</span>`;
 const nameHtml = id => { const u = user(id); return `<span class="who" data-user="${id}">${av(u)}<b>${esc(u.name)}</b></span>${u.verified ? ' <span class="vb" title="Verifiziert">✔</span>' : ""}${u.badge ? ` <span class="offb" title="${esc(u.badgeTitle || "Offizielles Konto")}">🏛</span>` : ""}`; };
 function renderMe() {
   const u = me();
-  $("#meBtn").innerHTML = u ? `<span class="pts" title="Deine Punkte">${level(u.points).icon} ${u.points}</span>${av(u)}${esc(u.name)}${u.verified ? ' <span class="vb">✔</span>' : ""}` : "Anmelden";
-  $("#meBtn").onclick = () => u ? (tab = "me", renderSide()) : openLogin();
+  $("#meBtn").innerHTML = u ? `<span class="pts" id="walletChip" title="Deine Points – tippen für Wallet">🪙 ${fmtNum(S.wallet?.balance ?? u.points)}</span>${av(u)}${esc(u.name)}${u.verified ? ' <span class="vb">✔</span>' : ""}` : "Anmelden";
+  $("#meBtn").onclick = e => !u ? openLogin() : e.target.closest("#walletChip") ? openWallet() : (tab = "me", renderSide());
   $("[data-tab=follow]").innerHTML = "Folge ich" + (subsAttention() ? '<span class="badge" title="Abos laufen ab"></span>' : "");
   const unread = me() ? S.msgs.filter(m => m.to === S.me && !m.read).length + S.friends.filter(f => f.b === S.me && f.st === "pending").length : 0;
   $("[data-tab=msgs]").innerHTML = "Nachrichten" + (unread ? '<span class="badge"></span>' : "");
@@ -687,7 +685,7 @@ function renderSide() {
     let list;
     if (tab === "follow") { const f = new Set(following(S.me)); list = visiblePosts().filter(p => p.uid && f.has(p.uid) && !p.anon); }
     else { const b = map.getBounds(); list = visiblePosts().filter(p => b.contains([p.lat, p.lng])); }
-    list.sort(sort === "hot" ? (a, c) => score(c) - score(a) : tl.mode === "future" ? (a, c) => new Date(a.event_at) - new Date(c.event_at) : (a, c) => tOf(c) - tOf(a));
+    list.sort((a, c) => isBoosted(c) - isBoosted(a) || (sort === "hot" ? (a, c) => score(c) - score(a) : tl.mode === "future" ? (a, c) => new Date(a.event_at) - new Date(c.event_at) : (a, c) => tOf(c) - tOf(a))(a, c));
     $("#count").textContent = tab === "follow" ? `${list.length} Posts von Leuten, denen du folgst` : `${list.length} ${tl.mode === "future" ? "Veranstaltungen" : "Posts"} im Kartenausschnitt`;
     const top = list.slice(0, 200);
     side.innerHTML = seg + (top.length ? (tab === "feed" ? withAds(top) : top.map(postCard).join(""))
@@ -732,12 +730,12 @@ async function renderTop(side) {
   if (tab !== "top") return;
   let list = storePosts(rows).filter(p => Date.now() - tOf(p) < topHours * H && !(p.uid && blockedByMe(p.uid)) && (mapType === "wild" || isVerifiedPost(p) || p.badge));
   if (local) list = list.filter(p => km(p, home) <= home.radius_km);
-  const officials = list.filter(p => p.badge).sort((x, y) => tOf(y) - tOf(x)).slice(0, 3), offIds = new Set(officials.map(p => p.id));
+  const officials = [...list.filter(p => isBoosted(p) && !p.badge).slice(0, 3), ...list.filter(p => p.badge).sort((x, y) => tOf(y) - tOf(x)).slice(0, 3)], offIds = new Set(officials.map(p => p.id));
   const ranked = list.filter(p => !offIds.has(p.id)).sort((x, y) => score(y) - score(x) || y.nViews - x.nViews || tOf(y) - tOf(x)).slice(0, 25);
   const medal = i => ["🥇", "🥈", "🥉"][i] || `<b>${i + 1}.</b>`;
   const where = local ? `im Umkreis von ${home.radius_km} km um ${esc(home.label)}` : "überall";
   side.innerHTML = ctl + `<div class="note" style="margin-top:8px">🔥 Die meistdiskutierten Posts der ${topHours === 1 ? "letzten Stunde" : `letzten ${topHours} Stunden`} ${where} – ${mapType === "wild" ? "alle Posts (🤠)" : "nur verifizierte (✔)"}. Tippen = zur Stelle springen.</div>
-    ${officials.length ? `<h4 style="margin:10px 4px 6px">📢 Offizielle Meldungen</h4>${officials.map(postCard).join("")}<h4 style="margin:10px 4px 6px">🔥 Am meisten diskutiert</h4>` : ""}
+    ${officials.length ? `<h4 style="margin:10px 4px 6px">📢 Offizielle & 🚀 hervorgehobene Meldungen</h4>${officials.map(postCard).join("")}<h4 style="margin:10px 4px 6px">🔥 Am meisten diskutiert</h4>` : ""}
     ${ranked.map((p, i) => `<div style="display:flex;gap:8px;align-items:flex-start"><div style="width:30px;text-align:center;padding-top:12px;font-size:${i < 3 ? 20 : 13}px">${medal(i)}</div>
       <div style="flex:1;min-width:0">${postCard(p)}</div></div>`).join("") || (officials.length ? "" : `<div class="empty">In diesem Zeitraum gab es ${local ? "in deinem Umkreis " : ""}noch keine Posts. Sei die erste Person! 🚀</div>`)}`;
   bind(); observeCards();
@@ -785,7 +783,7 @@ async function renderRank(side) {
   let rows = []; try { rows = await q(sb.from("leaderboard").select("*").limit(50)); } catch (e) { side.innerHTML = `<div class="empty">${esc(errText(e))}</div>`; return; }
   if (tab !== "rank") return;
   const mine = rows.find(r => r.id === S.me);
-  side.innerHTML = `<div class="note">Punkte gibt es für Posts (+${PTS.post}), Veranstaltungen (+${PTS.event}), Kommentare (+${PTS.comment}), Abstimmen (+${PTS.vote}),
+  side.innerHTML = `<div class="note">🪙 Points gibt es für Posts (+${PTS.post}), Veranstaltungen (+${PTS.event}), Kommentare (+${PTS.comment}), Abstimmen (+${PTS.vote}),
       jede Bestätigung deiner Posts (+${PTS.confirmed}) und tägliche Besuche (+${PTS.daily}, alle 7 Tage +${PTS.streak7}).
       Widerspruch kostet ${PTS.disputed}, ein umstrittener Post ${PTS.contested}. Wahrheit lohnt sich.</div>
     ${mine ? `<div class="loc" style="margin:10px 4px">Dein Platz: <b style="color:var(--text)">${mine.rank}</b></div>` : ""}
@@ -853,7 +851,8 @@ async function loadProfileData(id) {
   S.precent[id] = posts.map(p => p.id);
 }
 function sponsorHtml(u, own) {
-  const s = u.sponsor; if (!s?.name) return "";
+  const s = u.sponsor, act = u.sponsorUntil && new Date(u.sponsorUntil) > Date.now();
+  if (!s?.name || !act) return own && s?.name ? `<div class="note warn" style="margin-top:12px">💼 Deine Werbefläche ist nicht freigeschaltet. <button class="link" onclick="openWallet()">Für ${COST.sponsor} Points freischalten</button></div>` : "";
   return `<div class="card ad" style="margin-top:12px" data-sponsor="${u.id}"><div class="adlbl">Anzeige · Sponsor: ${esc(s.name)}</div>
     <p style="margin:4px 0 0">${esc(s.text || "")}</p>${s.url ? `<div class="row" style="margin-top:6px"><button class="link">Mehr erfahren ↗</button></div>` : ""}
     ${own ? `<div class="loc" style="font-size:12px;margin-top:6px">👁 ${fmtNum(S.sponsorStats?.imp)} Einblendungen · 👆 ${fmtNum(S.sponsorStats?.clicks)} Klicks</div>` : ""}</div>`;
@@ -874,8 +873,8 @@ function profileHtml(id, own) {
       <div class="meta">Dabei seit ${u.joined ? new Date(u.joined).getFullYear() : "–"} · ${lv.icon} ${lv.name}${u.minor && own ? ' · <span class="tag priv">🛡 Jugendschutz aktiv</span>' : ""}</div></div></div>
     ${u.bio ? `<p style="margin:10px 0 0">${esc(u.bio)}</p>` : ""}
     ${links.length ? `<div class="links">${links.map(([k, v]) => `<a href="${esc(v)}" target="_blank" rel="noopener noreferrer">${LINK_KINDS[k][0]} ${LINK_KINDS[k][1]}</a>`).join("")}</div>` : ""}
-    <div class="stats"><div><b>${fmtNum(followers(id))}</b>Follower</div><div><b>${following(id).length}</b>folgt</div><div><b>${friendsOf(id).length}</b>Freunde</div><div><b>${u.points || 0}</b>Punkte</div></div>
-    ${lv.next ? `<div class="loc" style="margin-top:8px;font-size:12px">Noch ${lv.next[0] - u.points} Punkte bis ${lv.next[2]} ${lv.next[1]}</div><div class="prog"><div style="width:${prog}%"></div></div>` : ""}
+    <div class="stats"><div><b>${fmtNum(followers(id))}</b>Follower</div><div><b>${following(id).length}</b>folgt</div><div><b>${friendsOf(id).length}</b>Freunde</div><div><b>${u.points || 0}</b>Points</div></div>
+    ${lv.next ? `<div class="loc" style="margin-top:8px;font-size:12px">Noch ${lv.next[0] - u.points} Points bis ${lv.next[2]} ${lv.next[1]}</div><div class="prog"><div style="width:${prog}%"></div></div>` : ""}
     <div class="pill"><span class="lv ${st.activity}"></span><div><div>${ACT[st.activity] || "…"}</div><div class="lbl">Anzahl Meldungen</div></div></div>
     <div class="pill"><span class="lv ${st.trust}"></span><div><div>${TRUST[st.trust] || "…"}</div><div class="lbl">Bestätigungsquote vor Ort</div></div></div>
     ${sponsorHtml(u, own)}
@@ -907,7 +906,7 @@ function ownActions(u) {
       1. <b>Eigener Sponsor:</b> Vermiete die Werbefläche in deinem Profil an ein Geschäft (⚙ → Werbefläche). Den Preis verhandelst du selbst – Point zeigt dir Einblendungen und Klicks als Nachweis.<br>
       2. <b>Beteiligung (geplant):</b> Sobald Point Werbeeinnahmen hat, bekommen aktive, glaubwürdige Creator einen Anteil.<br>
       <span style="font-size:12px;opacity:.8">Einnahmen müssen versteuert werden. Wer angestellt oder verbeamtet ist, sollte Nebeneinkünfte vorher mit dem Arbeitgeber bzw. Dienstherrn klären.</span></div>
-    ${S.plog.length ? `<h4>Letzte Punkte</h4>${S.plog.map(l => `<div class="meta" style="padding:3px 0"><span class="pts">${l.pts > 0 ? "+" : ""}${l.pts}</span>${esc(l.why)}<span>${ago(l.created_at)}</span></div>`).join("")}` : ""}`;
+    ${S.plog.length ? `<h4>Letzte Points</h4>${S.plog.map(l => `<div class="meta" style="padding:3px 0"><span class="pts">${l.pts > 0 ? "+" : ""}${l.pts}</span>${esc(l.why)}<span>${ago(l.created_at)}</span></div>`).join("")}` : ""}`;
 }
 function bindProfile(root, id) {
   root.querySelectorAll("[data-act]").forEach(b => b.onclick = async () => {
@@ -1054,6 +1053,7 @@ function openSettings() {
     ${Object.entries(LINK_KINDS).map(([k, [ic, lbl, pre]]) => `<div class="row" style="margin-top:6px"><span style="width:96px">${ic} ${lbl}</span>
       <input type="text" class="grow" data-link="${k}" placeholder="${pre ? "@name oder Link" : "https://…"}" value="${esc(u.links?.[k] || "")}" style="flex:1"></div>`).join("")}
     <h4>💼 Werbefläche (Sponsor)</h4>
+    ${u.sponsorUntil && new Date(u.sponsorUntil) > Date.now() ? `<div class="note">✔ Freigeschaltet bis ${new Date(u.sponsorUntil).toLocaleDateString("de-DE")}</div>` : `<div class="note warn">🔒 Die Werbefläche kostet ${COST.sponsor} Points für 30 Tage. Ohne Freischaltung wird sie nicht angezeigt. <button class="link" id="spUnlock">Jetzt freischalten</button></div>`}
     <p class="loc">Vermiete die Fläche in deinem Profil an ein Geschäft. Sie wird gesetzlich vorgeschrieben als „Anzeige“ mit dem Namen des Sponsors gekennzeichnet.</p>
     <input type="text" id="spName" maxlength="40" placeholder="Name des Sponsors" value="${esc(sp.name || "")}">
     <div style="height:6px"></div><textarea id="spText" maxlength="160" style="min-height:50px" placeholder="Werbetext (max. 160 Zeichen)">${esc(sp.text || "")}</textarea>
@@ -1102,15 +1102,16 @@ function openSettings() {
   };
   $("#stPw").onclick = async () => { const a = $("#stNew").value; if (a.length < 8 || !/\d/.test(a)) return toast("Neues Passwort: mind. 8 Zeichen und eine Zahl.");
     const {error} = await sb.auth.updateUser({password: a}); toast(error ? errText(error) : "Passwort geändert ✔"); };
+  if ($("#spUnlock")) $("#spUnlock").onclick = openWallet;
   $("#stExport").onclick = async () => {
     try {
-      const [prof, posts, comments, msgs, follows, pts] = await Promise.all([q(sb.from("profiles").select("*").eq("id", S.me)), q(sb.from("posts").select("*").eq("uid", S.me)),
+      const [prof, posts, comments, msgs, follows, pts] = await Promise.all([q(sb.from("profiles").select("id,name,first_name,handle,bio,joined,verified,minor,points,avatar_url,cover,links,sponsor,sponsor_until,privacy,dm_from,hide_history,badge,badge_title").eq("id", S.me)), q(sb.from("posts").select("*").eq("uid", S.me)),
         q(sb.from("comments").select("*").eq("uid", S.me)), q(sb.from("messages").select("*")), q(sb.from("follows").select("*").eq("a", S.me)), q(sb.from("points_log").select("*"))]);
-      const data = {konto: {...prof[0], email: S.email}, posts, kommentare: comments, nachrichten: msgs, abos: follows, punkte: pts};
+      const data = {konto: {...prof[0], email: S.email, points_guthaben: S.wallet?.balance}, posts, kommentare: comments, nachrichten: msgs, abos: follows, punkte: pts};
       const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], {type: "application/json"})); a.download = "point-meine-daten.json"; a.click();
     } catch (e) { toast(errText(e)); }
   };
-  $("#stDel").onclick = () => { show("m2", `<h3>Konto wirklich löschen?</h3><p>Alle deine Posts, Kommentare, Nachrichten, Abos und Punkte werden endgültig gelöscht.</p>
+  $("#stDel").onclick = () => { show("m2", `<h3>Konto wirklich löschen?</h3><p>Alle deine Posts, Kommentare, Nachrichten, Abos und Points werden endgültig gelöscht.</p>
     <div class="row"><button class="redb" id="delYes">Ja, endgültig löschen</button><button data-close>Abbrechen</button></div>`);
     $("#delYes").onclick = async () => { try { await q(sb.rpc("delete_my_account")); await sb.auth.signOut(); closeModals(); toast("Dein Konto wurde gelöscht."); } catch (e) { toast(errText(e)); } }; };
 }
@@ -1132,7 +1133,7 @@ function openAdvertise() {
   };
 }
 function adClick(id) {
-  if (id === "house") return openAdvertise();
+  if (id === "house") return me()?.verified ? openBuyAd() : openAdvertise();
   const a = S.ads.find(x => x.id === id); if (!a) return;
   sb.rpc("track_ad", {p_ad: id, p_kind: "click"}).then(() => {});
   if (a.url) window.open(a.url, "_blank", "noopener");
@@ -1202,6 +1203,7 @@ function renderPost(p) {
     ${!ev ? (my ? `<p class="loc">Du hast ${my > 0 ? "bestätigt" : "widersprochen"}.</p>` : canVote ? `<p class="loc">Nur abstimmen, wenn du es selbst vor Ort siehst (höchstens ${CFG.CONFIRM_RADIUS_KM} km entfernt, nur verifizierte Konten).</p>`
       : own ? "" : '<p class="loc">Abstimmen ist nur in den ersten 24 Stunden nach dem Ereignis möglich.</p>') : ""}
     <div class="row"><button class="primary" id="pshare">📤 Teilen</button><button id="share">👥 An Freunde</button><span class="grow"></span>
+      ${own && !isBoosted(p) && Date.now() - tOf(p) < CFG.LIVE_H * H ? `<button id="boost">🚀 Hervorheben (${COST.boost})</button>` : own && isBoosted(p) ? '<span class="boostTag">🚀 hervorgehoben</span>' : ""}
       ${own ? '<button class="redb" id="delPost">Löschen</button>' : '<button id="rep">⚑ Melden</button>'}</div>
     <h4>💬 ${p.nComments} Kommentare</h4>
     ${!me() ? `<div class="note">🔒 Der Kommentarbereich ist nur für Mitglieder sichtbar. Mit einem kostenlosen Konto kannst du alle Kommentare lesen und mitdiskutieren.
@@ -1233,13 +1235,14 @@ function renderPost(p) {
   $("#share").onclick = () => sharePost(p);
   $("#pshare").onclick = () => shareOut(p);
   if ($("#rep")) $("#rep").onclick = () => openReport({type: "post", id});
+  if ($("#boost")) $("#boost").onclick = () => boostPost(p);
   if ($("#delPost")) $("#delPost").onclick = async () => {
     try { await q(sb.from("posts").delete().eq("id", id));
       if (p.media_url && p.media_url.includes("/media/")) { const path = decodeURIComponent(p.media_url.split("/object/public/media/")[1] || ""); if (path) await sb.storage.from("media").remove([path]); }
     } catch (e) { return toast(errText(e)); }
     S.posts = S.posts.filter(x => x.id !== id); delete S.byId[id]; S.myPosts.delete(id); closeModals(); render(); toast("Post gelöscht"); };
 }
-async function afterAction() { try { await loadMine(); await loadUsers(); } catch {} renderMe(); }
+async function afterAction() { try { await Promise.all([loadMine(), loadWallet()]); await loadUsers(); } catch {} renderMe(); }
 function getPos() {
   return new Promise(res => { if (!navigator.geolocation) return res(null);
     navigator.geolocation.getCurrentPosition(p => res({lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy}), () => res(null), {enableHighAccuracy: true, timeout: 10000}); });
@@ -1488,7 +1491,7 @@ async function createPost() {
     if (!ev) { if (wasLive) tl.mode = "live"; else { tl.mode = "date"; tl.date = dstr(new Date(rec.recorded_at)); tl.win = 1; } }
     closeModals();
     await afterAction(); await reloadPosts();
-    toast(u.verified && (ev || row.gps) ? `Gepostet ✔ – sichtbar auf der verifizierten Karte (+${ev ? PTS.event : PTS.post} Punkte)` : `Gepostet (+${ev ? PTS.event : PTS.post} Punkte) – sichtbar im 🤠 Wilden Westen`, 4500);
+    toast(u.verified && (ev || row.gps) ? `Gepostet ✔ – sichtbar auf der verifizierten Karte (+${ev ? PTS.event : PTS.post} Points)` : `Gepostet (+${ev ? PTS.event : PTS.post} Points) – sichtbar im 🤠 Wilden Westen`, 4500);
   } catch (e) { toast(errText(e), 6000); btn.disabled = false; btn.textContent = ev ? "Eintragen" : "Posten"; }
 }
 $("#fab").onclick = () => openNew(tl.mode === "future" ? "event" : "news");
@@ -1499,19 +1502,19 @@ const LEGAL = {
     <p>🗺️ <b>Karte statt Hashtags:</b> Zoome dorthin, wo etwas passiert. Jede Blase ist ein Post. Je mehr Kommentare und Bestätigungen, desto größer. 👁 zeigt, wie viele Menschen ihn gesehen haben.</p>
     <p>✔ <b>Verifizierte Karte:</b> nur verifizierte Konten, die per GPS vor Ort gepostet haben.<br>🤠 <b>Wilder Westen:</b> alles – auch ungeprüft. Kritisch lesen!</p>
     <p>🟢 <b>Grün</b> = von vielen vor Ort bestätigt. ⚪ <b>Grau</b> = umstritten. 🟣 <b>Lila</b> = Veranstaltung. <b>≈</b> mit gestricheltem Kreis = versteckt gepostet, der genaue Ort liegt irgendwo im Kreis.<br>🟡 <b>Gelber Ring</b> = Post von Freunden · 🔵 <b>blauer Ring</b> = von Leuten, denen du folgst · 🏛 <b>blau-gold</b> = offizielles Konto (z. B. Bürgermeister).</p>
-    <p>🌦 <b>Wetter & Warnungen</b> oben rechts auf der Karte (Deutscher Wetterdienst). Darunter schaltest du 📷 <b>Livecams</b> ein und aus – Webcams und Livestreams, die irgendwo installiert sind.</p>
+    <p>🌦 <b>Wetter & Warnungen</b> oben rechts auf der Karte (Deutscher Wetterdienst).</p>
     <p>📍 <b>Mein Ort:</b> Leg im Profil deinen Ort fest – dann startet Point dort, „🔥 Top“ zeigt deinen Umkreis und du bekommst auf Wunsch Benachrichtigungen, wenn bei dir viel los ist.</p>
     <p>📹 <b>Aufnehmen:</b> Videos und Fotos direkt in Point aufnehmen – Ort und Uhrzeit werden festgehalten. Später teilen über 📁 Entwürfe.</p>
     <p>⏱ <b>Zeitleiste:</b> „Live“ = letzte 24 Stunden, Datum = Archiv, „Demnächst“ = kommende Veranstaltungen.</p>
     <p>⏳ <b>Abos:</b> Folgen gilt ${CFG.FOLLOW_DAYS} Tage. Unter „Folge ich → Meine Abos“ verlängerst du kostenlos.</p>
-    <p>🏅 <b>Punkte</b> für zuverlässige Berichte und ehrliches Abstimmen. 💰 <b>Geld verdienen:</b> Sponsor-Fläche im eigenen Profil.</p>
+    <p>🪙 <b>Points</b> sind die Währung von Point: Du verdienst sie mit zuverlässigen Berichten, Kommentaren und ehrlichem Abstimmen – und setzt sie ein, um Meldungen hervorzuheben 🚀, deine Werbefläche freizuschalten 💼 oder lokale Anzeigen zu schalten 📣. Tippe oben auf 🪙. Auszahlung in Euro ist geplant.</p>
     <p>🕶 <b>Versteckt posten:</b> Name unsichtbar, Ort ungefähr. Schützt dich vor Leuten, die dich aufspüren wollen.</p>
     <p class="loc">Bald: 🔴 Live gehen direkt vom Ort des Geschehens.</p>`,
   rules: `<h3>Regeln</h3><p>1. Poste nur, was du selbst siehst. Keine Gerüchte als Tatsachen.</p><p>2. Keine erkennbaren Gesichter von Verletzten, keine Kennzeichen, keine privaten Adressen.</p>
     <p>3. Bestätige nur, was du vor Ort selbst siehst.</p><p>4. Kein Hass, keine Hetze, keine Gewaltaufrufe, kein Spam.</p><p>5. Werbung immer als „Werbung“ kennzeichnen.</p><p>6. Bei Notfällen zuerst 110 / 112 anrufen – dann posten.</p>
     <p>Verstöße führen zu Punktabzug, Ausblendung oder Sperrung.</p>`,
   privacy: `<h3>Datenschutzerklärung (Entwurf)</h3><p class="note warn">Entwurf – vor dem offiziellen Start von einer Fachperson prüfen lassen.</p>
-    <p><b>Verantwortlich:</b> [Name, Anschrift, E-Mail]</p><p><b>Was wir speichern:</b> E-Mail, Anzeigename, Profilbild, Passwort (verschlüsselt), deine Posts mit Ort, Kommentare, Nachrichten, Abos, Punkte. Das Geburtsjahr wird nicht gespeichert.</p>
+    <p><b>Verantwortlich:</b> [Name, Anschrift, E-Mail]</p><p><b>Was wir speichern:</b> E-Mail, Anzeigename, Profilbild, Passwort (verschlüsselt), deine Posts mit Ort, Kommentare, Nachrichten, Abos, Points. Das Geburtsjahr wird nicht gespeichert.</p>
     <p><b>Aufrufe:</b> Wir zählen, ob ein Konto (oder ohne Konto: eine zufällige Gerätekennung) einen Post gesehen hat – nur als Zahl.</p>
     <p><b>Standort:</b> Nur beim Posten, Aufnehmen bzw. Abstimmen, nie im Hintergrund. Im versteckten Modus wird nur ein ungefährer Ort gespeichert. Beim Abstimmen wird dein Standort nur geprüft, nicht gespeichert. Fotos werden ohne Metadaten gespeichert.</p>
     <p><b>Eingebettete Inhalte:</b> YouTube- und X-Inhalte werden erst nach deinem Klick geladen.</p>
@@ -1695,67 +1698,95 @@ function openWeather(d, place) {
 }
 map.on("moveend", () => { clearTimeout(wxT); wxT = setTimeout(updateWeather, 700); });
 
-/* ---------- Livecams (Webcams aus Wikidata; YouTube-Livestreams, Kamerabilder, Webcam-Seiten) ---------- */
+/* ======================= 🪙 Points – die Währung von Point ======================= */
 L.control.layers(bases, null, {position: "topleft"}).addTo(map);
-map.attributionControl.addAttribution("Webcams: Wikidata · Wetter: DWD/Bright Sky");
-const camLayer = L.layerGroup().addTo(map);
-const camBtn = document.createElement("button"); camBtn.id = "camBtn"; camBtn.className = "ov"; $("#mapwrap").appendChild(camBtn);
-let CAMS = null, camsOn = lsGet("point-cams", false), camTimer = null;
-const camKind = c => c.yt_id ? "yt" : /^https:\/\/.*\.(jpe?g|png)(\?|$)/i.test(c.url) ? "img" : "page";
-function renderCamBtn() { camBtn.innerHTML = camsOn ? "📷 Livecams <b>an</b>" : "📷 Livecams"; camBtn.classList.toggle("on", camsOn); }
-async function loadCams() {
-  if (CAMS) return CAMS;
-  const c = lsGet("point-cams-data", null);
-  if (c && Date.now() - c.t < DAY) return CAMS = c.d;
-  try { CAMS = await q(sb.from("webcams").select("id,name,lat,lng,url,kind,yt_id").limit(5000)); lsSet("point-cams-data", {t: Date.now(), d: CAMS}); }
-  catch { CAMS = []; }
-  return CAMS;
+map.attributionControl.addAttribution("Wetter: DWD/Bright Sky");
+const COST = {boost: 50, sponsor: 100, adDay: 50, adDayWide: 100};
+const fmtP = n => `🪙 ${fmtNum(n || 0)}`;
+async function loadWallet() {
+  if (!S.me) { S.wallet = null; return; }
+  try { S.wallet = (await q(sb.rpc("my_wallet")))[0] || {balance: 0, points: 0}; } catch { S.wallet = S.wallet || {balance: 0, points: 0}; }
 }
-function drawCams() {
-  camLayer.clearLayers();
-  if (!camsOn || !CAMS) return 0;
-  const b = map.getBounds().pad(.1); let n = 0;
-  for (const c of CAMS) {
-    if (n >= 300 || !b.contains([c.lat, c.lng])) continue; n++;
-    const k = camKind(c);
-    L.marker([c.lat, c.lng], {zIndexOffset: -500, keyboard: false,
-      icon: L.divIcon({className: "pl-wrap", iconSize: [26, 26], html: `<div class="cam ${k}">📷</div>`})})
-      .bindTooltip(esc(c.name) + (k === "yt" ? " · ▶ Livestream" : k === "img" ? " · Live-Bild" : ""), {direction: "top", offset: [0, -12]})
-      .on("click", () => openCam(c)).addTo(camLayer);
-  }
-  return n;
+function confirmSpend(amount, what, onOk) {
+  const bal = S.wallet?.balance || 0;
+  show("m2", `<button class="x" data-close>×</button><h3>🪙 ${fmtNum(amount)} Points ausgeben?</h3>
+    <p>${what}</p>
+    <div class="kpis"><div class="kpi"><b>${fmtP(bal)}</b><span>dein Guthaben</span></div><div class="kpi"><b>${fmtP(Math.max(0, bal - amount))}</b><span>danach</span></div></div>
+    ${bal < amount ? `<div class="note warn">Dir fehlen noch ${fmtNum(amount - bal)} Points. Poste, kommentiere und bestätige Meldungen, um Points zu verdienen.</div>` : ""}
+    <div class="row"><button class="primary grow" id="spOk" ${bal < amount ? "disabled" : ""}>Ja, ${fmtNum(amount)} Points ausgeben</button><button data-close>Abbrechen</button></div>`);
+  if ($("#spOk")) $("#spOk").onclick = async () => {
+    $("#spOk").disabled = true;
+    try { await onOk(); await loadWallet(); await afterAction(); renderMe(); }
+    catch (e) { toast(errText(e), 5000); $("#spOk").disabled = false; }
+  };
 }
-camBtn.onclick = async () => {
-  camsOn = !camsOn; lsSet("point-cams", camsOn); renderCamBtn();
-  if (!camsOn) { camLayer.clearLayers(); return; }
-  await loadCams(); const n = drawCams();
-  toast(n ? `📷 ${n} Livecam${n === 1 ? "" : "s"} im Kartenausschnitt – antippen zum Ansehen` : "📷 Hier gibt es noch keine Livecams – zoom etwas heraus.", 4000);
-};
-map.on("moveend", () => { if (camsOn) drawCams(); });
-function openCam(c) {
-  const k = camKind(c);
-  const body = k === "yt" ? embedHtml({type: "yt", id: c.yt_id, url: c.url, host: "youtube.com"})
-    : k === "img" ? `<img class="media" id="camImg" src="${esc(c.url)}${c.url.includes("?") ? "&" : "?"}t=${Date.now()}" alt="Live-Bild ${esc(c.name)}" referrerpolicy="no-referrer">
-        <div class="loc" style="font-size:12px" id="camTs">Live-Bild · wird jede Minute aktualisiert</div>`
-    : `<div class="note">Diese Webcam zeigt ihr Bild auf der Seite des Betreibers.</div>`;
-  show("m2", `<button class="x" data-close>×</button><h3>📷 ${esc(c.name)}</h3>${body}
-    <div class="row"><a class="btn" href="${esc(c.url)}" target="_blank" rel="noopener noreferrer">${k === "page" ? "▶ Webcam öffnen ↗" : "Zur Quelle ↗"}</a>
-      <button id="camNear">📍 Posts in der Nähe</button></div>
-    <p class="loc" style="font-size:11.5px">Bild und Rechte liegen beim Betreiber der Webcam. Standort und Adresse stammen aus Wikidata.</p>`);
-  if (k === "yt" && $("#embLoad")) {
-    const li = {type: "yt", id: c.yt_id, url: c.url};
-    if (S.consent.yt) loadEmbed(li); else $("#embLoad").onclick = () => { if ($("#embAlways").checked) { S.consent.yt = true; lsSet("point-consent", S.consent); } loadEmbed(li); };
-  }
-  if (k === "img") {
-    $("#camImg").onerror = () => { const im = $("#camImg"); if (im) im.replaceWith(Object.assign(document.createElement("div"), {className: "note", textContent: "Das Live-Bild ist gerade nicht erreichbar. Öffne die Quelle direkt."})); };
-    clearInterval(camTimer);
-    camTimer = setInterval(() => { const im = $("#camImg"); if (!im || !$("#m2").classList.contains("show")) return clearInterval(camTimer);
-      im.src = c.url + (c.url.includes("?") ? "&" : "?") + "t=" + Date.now(); }, 60e3);
-  }
-  $("#camNear").onclick = () => { closeModals(); map.flyTo([c.lat, c.lng], 14); };
+function openWallet() {
+  if (!requireLogin()) return;
+  const w = S.wallet || {balance: 0, points: 0}, lv = level(w.points), u = me();
+  const sponsorActive = u.sponsorUntil && new Date(u.sponsorUntil) > Date.now();
+  show("m2", `<button class="x" data-close>×</button><h3>🪙 Meine Points</h3>
+    <div class="kpis"><div class="kpi"><b style="font-size:26px">${fmtP(w.balance)}</b><span>Guthaben zum Ausgeben</span></div>
+      <div class="kpi"><b>${lv.icon} ${fmtNum(w.points)}</b><span>insgesamt verdient · ${lv.name}</span></div></div>
+    <h4>So verdienst du Points</h4>
+    <div class="loc" style="line-height:1.7">📍 Meldung posten <b>+${PTS.post}</b> · 📅 Veranstaltung <b>+${PTS.event}</b> · 💬 Kommentar <b>+${PTS.comment}</b> · ✔ Abstimmen <b>+${PTS.vote}</b><br>
+      Jede Bestätigung deiner Meldung <b>+${PTS.confirmed}</b> · Täglicher Besuch <b>+${PTS.daily}</b> · 7 Tage in Folge <b>+${PTS.streak7}</b><br>
+      Widerspruch <b>${PTS.disputed}</b> · umstrittene Meldung <b>${PTS.contested}</b></div>
+    <h4>So setzt du Points ein</h4>
+    <div class="card" style="cursor:default"><b>🚀 Meldung hervorheben</b> – ${COST.boost} Points für 3 Stunden<div class="loc">Leuchtende Blase und ganz oben im Feed und in „🔥 Top“. Öffne dazu deine Meldung und tippe „🚀 Hervorheben“.</div></div>
+    <div class="card" style="cursor:default"><b>💼 Werbefläche im Profil</b> – ${COST.sponsor} Points für 30 Tage
+      <div class="loc">${sponsorActive ? `✔ Aktiv bis ${new Date(u.sponsorUntil).toLocaleDateString("de-DE")}` : "Vermiete die Fläche an ein Geschäft und zeig deren Anzeige in deinem Profil."}</div>
+      <div class="row"><button id="wSponsor">${sponsorActive ? "Um 30 Tage verlängern" : "Freischalten"}</button><button id="wSponsorEdit">Text bearbeiten</button></div></div>
+    <div class="card" style="cursor:default"><b>📣 Lokale Anzeige im Feed</b> – ${COST.adDay} Points pro Tag (bis 10 km), ${COST.adDayWide} Points pro Tag (25 km)
+      <div class="loc">Erscheint zwischen den Posts bei allen, die sich die Karte in deinem Umkreis ansehen. Nur für verifizierte Konten.</div>
+      <div class="row"><button id="wAd">Anzeige schalten</button></div></div>
+    <div class="note">💶 <b>Points in Euro auszahlen – kommt später.</b> Sobald Point Werbeeinnahmen hat, sollen aktive und glaubwürdige Mitglieder ihre Points auszahlen lassen können – über einen zugelassenen Zahlungsdienst mit Identitätsprüfung. Bis dahin haben Points keinen Geldwert und können nicht gekauft oder übertragen werden.</div>
+    <h4>Verlauf</h4><div id="wHist" class="loc">Lädt …</div>`);
+  $("#wSponsor").onclick = () => confirmSpend(COST.sponsor, `Die Werbefläche in deinem Profil wird ${sponsorActive ? "um weitere" : "für"} 30 Tage freigeschaltet.`, async () => {
+    await q(sb.rpc("activate_sponsor")); await loadUsers(); closeModals(); toast("✔ Werbefläche freigeschaltet – trag jetzt den Sponsor ein", 5000); openSettings(); });
+  $("#wSponsorEdit").onclick = openSettings;
+  $("#wAd").onclick = openBuyAd;
+  q(sb.from("points_log").select("pts,why,created_at").order("created_at", {ascending: false}).limit(30)).then(l => {
+    const el = $("#wHist"); if (!el) return;
+    el.innerHTML = l.map(x => `<div class="meta" style="padding:3px 0"><span class="pts" style="${x.pts < 0 ? "color:#ff8a7a;border-color:#7d2e2e;background:#2a1717" : ""}">${x.pts > 0 ? "+" : ""}${x.pts}</span>${esc(x.why)}<span>${ago(x.created_at)}</span></div>`).join("") || "Noch keine Buchungen.";
+  }).catch(() => {});
 }
-renderCamBtn();
-if (camsOn) loadCams().then(drawCams);
+function openBuyAd() {
+  if (!requireLogin()) return;
+  if (!me().verified) return show("m2", `<button class="x" data-close>×</button><h3>📣 Lokale Anzeige</h3><div class="note warn">Anzeigen können nur verifizierte Konten schalten. So bleibt Point frei von Spam.</div>
+    <p class="loc">Du bist ein Geschäft und noch nicht auf Point? Stell eine Anfrage – wir melden uns.</p><div class="row"><button class="primary" id="toReq">Anfrage stellen</button></div>`) || ($("#toReq").onclick = openAdvertise);
+  const h = homeCenter(); let pos = h ? {lat: h.lat, lng: h.lng} : null, rad = 10, days = 1;
+  const cost = () => days * (rad === 25 ? COST.adDayWide : COST.adDay);
+  show("m2", `<button class="x" data-close>×</button><h3>📣 Lokale Anzeige schalten</h3>
+    <label class="f">Überschrift</label><input type="text" id="adT" maxlength="60" placeholder="z. B. Frische Brezeln ab 6 Uhr">
+    <label class="f">Text (optional)</label><textarea id="adX" maxlength="160" style="min-height:50px" placeholder="Was bietest du an?"></textarea>
+    <label class="f">Link (optional, https://…)</label><input type="text" id="adU" placeholder="https://…">
+    <label class="f">Wo?</label><div class="row" style="margin-top:0"><button id="adHome" ${h ? "" : "disabled"}>📍 ${esc(h ? h.label : "Mein Ort")}</button><button id="adMap">🗺 Kartenmitte</button><span class="loc" id="adPos">${pos ? "✔ " + esc(h.label) : "Bitte Ort wählen"}</span></div>
+    <label class="f">Umkreis</label><div class="seg" id="adR">${[5, 10, 25].map(r => `<button data-r="${r}" class="${r === rad ? "on" : ""}">${r} km</button>`).join("")}</div>
+    <label class="f">Laufzeit</label><div class="seg" id="adD">${[1, 3, 7].map(d => `<button data-d="${d}" class="${d === days ? "on" : ""}">${d} Tag${d > 1 ? "e" : ""}</button>`).join("")}</div>
+    <div class="note">Kosten: <b id="adC">${fmtP(cost())}</b> · Dein Guthaben: ${fmtP(S.wallet?.balance)} · Die Anzeige wird als „Anzeige · ${esc(me().name)}“ gekennzeichnet.</div>
+    <div class="row"><button class="primary grow" id="adGo">Weiter</button></div>`);
+  const upd = () => $("#adC").textContent = fmtP(cost());
+  $("#adHome").onclick = () => { pos = {lat: h.lat, lng: h.lng}; $("#adPos").textContent = "✔ " + h.label; };
+  $("#adMap").onclick = () => { const c = map.getCenter(); pos = {lat: c.lat, lng: c.lng}; $("#adPos").textContent = "✔ Kartenmitte"; };
+  $$("#adR button").forEach(b => b.onclick = () => { rad = +b.dataset.r; $$("#adR button").forEach(x => x.classList.toggle("on", x === b)); upd(); });
+  $$("#adD button").forEach(b => b.onclick = () => { days = +b.dataset.d; $$("#adD button").forEach(x => x.classList.toggle("on", x === b)); upd(); });
+  $("#adGo").onclick = () => {
+    const t = $("#adT").value.trim(), x = $("#adX").value.trim(), uRaw = $("#adU").value.trim(), url = uRaw ? normUrl(uRaw) : null;
+    if (t.length < 3) return toast("Bitte eine Überschrift mit mind. 3 Zeichen.");
+    if (uRaw && !/^https:/.test(url || "")) return toast("Der Link muss mit https:// beginnen.");
+    if (!pos) return toast("Bitte einen Ort wählen.");
+    confirmSpend(cost(), `Deine Anzeige „${esc(t)}“ erscheint ${days} Tag${days > 1 ? "e" : ""} lang im Umkreis von ${rad} km.`, async () => {
+      await q(sb.rpc("buy_ad", {p_title: t, p_text: x, p_url: url, p_lat: pos.lat, p_lng: pos.lng, p_radius_km: rad, p_days: days}));
+      await loadAds(); closeModals(); render(); toast("✔ Deine Anzeige ist online", 4000);
+    });
+  };
+}
+async function boostPost(p) {
+  confirmSpend(COST.boost, "Deine Meldung leuchtet 3 Stunden lang auf der Karte und steht ganz oben im Feed und in „🔥 Top“.", async () => {
+    const t = await q(sb.rpc("boost_post", {p_post: p.id})); p.boost_until = t; closeModals(); render(); toast("🚀 Deine Meldung ist hervorgehoben");
+  });
+}
+const isBoosted = p => p.boost_until && new Date(p.boost_until) > Date.now();
 
 /* ---------- Teilen nach außen & aus anderen Apps ---------- */
 async function shareOut(p) {

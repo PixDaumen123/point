@@ -637,3 +637,89 @@ alter table public.profiles add column if not exists badge_title text;
 -- Tabelle webcams (öffentlich lesbar): aus Wikidata (Eigenschaft P4238 „Webcam-URL“), Import über private.import_webcams()
 -- Hochschulen/Sehenswürdigkeiten (places) werden in der Webseite nicht mehr angezeigt.
 -- =====================================================================
+
+-- =====================================================================
+-- v8: 🪙 Points als Währung (Guthaben, Hervorheben, Werbefläche, Anzeigen)
+--     Livecams entfernt (Tabelle webcams wird nicht mehr genutzt)
+-- =====================================================================
+alter table profiles add column if not exists balance int not null default 0;
+alter table profiles add column if not exists sponsor_until timestamptz;
+alter table posts add column if not exists boost_until timestamptz;
+alter table ads add column if not exists uid uuid references profiles(id) on delete cascade;
+update profiles set balance = points where balance = 0 and points > 0;
+-- Guthaben ist privat: nur über my_wallet() lesbar
+revoke select on profiles from anon, authenticated;
+grant select (id,name,first_name,handle,bio,joined,verified,minor,points,avatar_url,cover,links,sponsor,sponsor_until,privacy,dm_from,hide_history,badge,badge_title) on profiles to anon, authenticated;
+
+create or replace function public.add_points(p_uid uuid, p_pts integer, p_why text, p_key text default null)
+ returns void language plpgsql security definer set search_path to 'public' as $$
+declare cap int; n int;
+begin
+  if p_uid is null or p_pts = 0 then return; end if;
+  cap := case p_key when 'post' then 10 when 'event' then 5 when 'comment' then 20 when 'vote' then 30 when 'going' then 20 else null end;
+  if cap is not null then
+    select count(*) into n from points_log where uid = p_uid and key = p_key and created_at >= date_trunc('day', now());
+    if n >= cap then return; end if;
+  end if;
+  insert into points_log (uid, pts, why, key) values (p_uid, p_pts, p_why, p_key);
+  update profiles set points = greatest(0, points + p_pts), balance = greatest(0, balance + p_pts) where id = p_uid;
+end $$;
+
+create or replace function public.spend_points(p_amount integer, p_why text)
+ returns integer language plpgsql security definer set search_path to 'public' as $$
+declare nb int;
+begin
+  if auth.uid() is null then raise exception 'Bitte anmelden.'; end if;
+  if p_amount <= 0 then raise exception 'Ungültiger Betrag.'; end if;
+  update profiles set balance = balance - p_amount where id = auth.uid() and balance >= p_amount returning balance into nb;
+  if nb is null then raise exception 'Nicht genug Points.'; end if;
+  insert into points_log (uid, pts, why, key) values (auth.uid(), -p_amount, p_why, 'spend');
+  return nb;
+end $$;
+revoke execute on function spend_points(int, text) from public, anon, authenticated;
+
+create or replace function public.my_wallet()
+ returns table(balance integer, points integer) language sql stable security definer set search_path to 'public' as $$
+  select balance, points from profiles where id = auth.uid();
+$$;
+revoke execute on function my_wallet() from public, anon; grant execute on function my_wallet() to authenticated;
+
+create or replace function public.boost_post(p_post uuid)
+ returns timestamptz language plpgsql security definer set search_path to 'public' as $$
+declare t timestamptz;
+begin
+  if not exists (select 1 from posts where id = p_post and uid = auth.uid() and not hidden) then raise exception 'Nur eigene Posts können hervorgehoben werden.'; end if;
+  perform spend_points(50, 'Post hervorgehoben (3 Std.)');
+  update posts set boost_until = greatest(coalesce(boost_until, now()), now()) + interval '3 hours' where id = p_post returning boost_until into t;
+  return t;
+end $$;
+
+create or replace function public.activate_sponsor()
+ returns timestamptz language plpgsql security definer set search_path to 'public' as $$
+declare t timestamptz;
+begin
+  perform spend_points(100, 'Werbefläche im Profil (30 Tage)');
+  update profiles set sponsor_until = greatest(coalesce(sponsor_until, now()), now()) + interval '30 days' where id = auth.uid() returning sponsor_until into t;
+  return t;
+end $$;
+
+create or replace function public.buy_ad(p_title text, p_text text, p_url text, p_lat double precision, p_lng double precision, p_radius_km integer, p_days integer)
+ returns uuid language plpgsql security definer set search_path to 'public' as $$
+declare me profiles; cost int; aid uuid;
+begin
+  select * into me from profiles where id = auth.uid();
+  if me.id is null then raise exception 'Bitte anmelden.'; end if;
+  if not me.verified then raise exception 'Anzeigen können nur verifizierte Konten schalten.'; end if;
+  if char_length(coalesce(p_title, '')) not between 3 and 60 or char_length(coalesce(p_text, '')) > 160 then raise exception 'Titel 3–60 Zeichen, Text höchstens 160 Zeichen.'; end if;
+  if p_url is not null and p_url !~* '^https://' then raise exception 'Der Link muss mit https:// beginnen.'; end if;
+  if p_radius_km not in (5, 10, 25) or p_days not between 1 and 7 then raise exception 'Ungültiger Umkreis oder Laufzeit.'; end if;
+  cost := p_days * case when p_radius_km = 25 then 100 else 50 end;
+  perform spend_points(cost, 'Anzeige: ' || p_title || ' (' || p_days || ' Tag' || case when p_days > 1 then 'e' else '' end || ')');
+  insert into ads (advertiser, title, text, url, lat, lng, radius_km, house, active, starts_at, ends_at, uid)
+  values (coalesce(me.handle, me.name), p_title, coalesce(p_text, ''), p_url, round(p_lat::numeric, 3), round(p_lng::numeric, 3), p_radius_km, false, true, now(), now() + make_interval(days => p_days), auth.uid())
+  returning id into aid;
+  return aid;
+end $$;
+revoke execute on function boost_post(uuid), activate_sponsor(), buy_ad(text,text,text,double precision,double precision,int,int) from public, anon;
+grant execute on function boost_post(uuid), activate_sponsor(), buy_ad(text,text,text,double precision,double precision,int,int) to authenticated;
+-- feed-View: boost_until ergänzt (siehe Live-Datenbank)
