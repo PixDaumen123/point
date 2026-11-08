@@ -2,7 +2,13 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0f1115">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Point">
 <title>Point – Was passiert wo?</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -77,6 +83,9 @@
   .bubble.ev{background:radial-gradient(circle at 35% 30%,#a78bfa,#6d28d9);--tip:#6d28d9;border-radius:30%}
   .bubble.ev::after{display:none}
   .bubble.priv{border:2px dashed #fff8}
+  .bubble .approx{position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;background:#1f232c;border:1px solid #9fb3c8;
+    font-size:11px;display:flex;align-items:center;justify-content:center;line-height:1}
+  .approx-note{font-size:11px;color:#9fb3c8}
   .bubble:hover{transform:scale(1.08)}
   .bubble::after{content:"";position:absolute;bottom:-7px;left:50%;transform:translateX(-50%);border:8px solid transparent;border-top-color:var(--tip);border-bottom:0}
   .bubble small{font-size:10px;font-weight:500;opacity:.95;margin-top:2px}
@@ -123,7 +132,17 @@
   .leaflet-container{font:inherit}
   .leaflet-control-attribution{background:#0009!important;color:#999!important}.leaflet-control-attribution a{color:#bbb!important}
   @media (max-width:820px){
-    #app{grid-template-columns:1fr;grid-template-rows:58vh 42vh}
+    html,body{height:100dvh;overflow:hidden}
+    #app{grid-template-columns:1fr;grid-template-rows:55dvh 45dvh;height:100dvh}
+    /* Fenster als Blatt von unten: immer scrollbar, Buttons erreichbar */
+    .modal{align-items:flex-end;padding:0}
+    .sheet{width:100%;max-height:92dvh;border-radius:18px 18px 0 0;padding:16px 16px calc(24px + env(safe-area-inset-bottom));
+      overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y}
+    .sheet .x{position:sticky;top:0;float:right;z-index:2;background:var(--panel);border-radius:50%;width:36px;height:36px;font-size:24px}
+    /* iOS zoomt bei Schrift unter 16px in Eingabefelder hinein – das verschob die Buttons */
+    input,textarea,select{font-size:16px!important}
+    button{min-height:38px}
+    .row button,.row .btn{flex:0 0 auto}
     aside{border-left:none;border-top:1px solid var(--line)}
     #mapType{top:10px;left:60px;right:12px;transform:none}
     #mapType button{flex:1;padding:7px 6px;font-size:12.5px;white-space:nowrap}
@@ -304,7 +323,7 @@ const S = {me: null, email: null, users: {}, posts: [], byId: {}, follows: [], f
   device: lsGet("point-device", null), consent: lsGet("point-consent", {yt: false, x: false}), seen: lsGet("point-seen", false)};
 if (!S.device) { S.device = rid().replace(/-/g, ""); lsSet("point-device", S.device); }
 
-const mapUser = r => ({id: r.id, name: r.name, bio: r.bio || "", joined: r.joined, verified: r.verified, minor: r.minor, points: r.points || 0,
+const mapUser = r => ({id: r.id, name: r.handle || r.name, rawName: r.name, handle: r.handle, bio: r.bio || "", joined: r.joined, verified: r.verified, minor: r.minor, points: r.points || 0,
   avatar: r.avatar_url, cover: r.cover && !/^https:/.test(r.cover) ? r.cover : COVERS[0], coverImg: r.cover && /^https:/.test(r.cover) ? r.cover : null,
   links: r.links || {}, sponsor: r.sponsor, settings: {privacy: r.privacy, dmFrom: r.dm_from, hideHistory: r.hide_history}});
 const mapPost = r => ({id: r.id, uid: r.uid || (S.myPosts.has(r.id) ? S.me : null), kind: r.kind, title: r.title, text: r.text, event_at: r.event_at,
@@ -352,7 +371,7 @@ function canDM(to) {
 
 /* ======================= Laden ======================= */
 async function loadUsers() {
-  const rows = await q(sb.from("profiles").select("id,name,bio,joined,verified,minor,points,avatar_url,cover,links,sponsor,privacy,dm_from,hide_history").limit(5000));
+  const rows = await q(sb.from("profiles").select("id,name,handle,bio,joined,verified,minor,points,avatar_url,cover,links,sponsor,privacy,dm_from,hide_history").limit(5000));
   S.users = {}; rows.forEach(r => S.users[r.id] = mapUser(r));
 }
 async function loadSocial() {
@@ -469,7 +488,15 @@ const bases = {
 bases["Dunkel"].addTo(map);
 L.control.layers(bases, null, {position: "topleft"}).addTo(map);
 const layer = L.layerGroup().addTo(map);
+const approxLayer = L.layerGroup().addTo(map);   // Kreis um versteckte Posts: "irgendwo hier"
 let markers = {};
+function drawApprox(vis) {
+  approxLayer.clearLayers();
+  if (map.getZoom() < 12) return;
+  vis.filter(p => p.anon && p.kind === "news").forEach(p => L.circle([p.lat, p.lng], {radius: CFG.PRIVACY_FUZZ_M, color: "#9fb3c8", weight: 1,
+    dashArray: "4 6", fillColor: "#9fb3c8", fillOpacity: .07, interactive: false}).addTo(approxLayer));
+}
+map.on("zoomend", () => drawApprox(visiblePosts()));
 let mapType = "verified", tl = {mode: "live", date: today(), win: 1}, sort = "new", tab = "feed", chatWith = null, followView = "posts", adRot = 0;
 
 function timeRange() {
@@ -496,10 +523,11 @@ function bubbleIcon(p) {
   let cls = ev ? " ev" : contested(p) ? " bad" : confirmed(p) ? " ok" : "";
   if (p.anon) cls += " priv";
   const fresh = tl.mode === "live" && !ev && age < 15 * 6e4 ? " fresh" : "";
+  const approx = p.anon ? '<span class="approx" title="Ungefährer Ort (versteckt gepostet)">≈</span>' : "";
   const label = ev ? `📅<small>${p.nGoing} gehen hin</small>`
     : contested(p) ? `${n}<small>⚠ umstritten</small>` : n ? `${n}<small>${p.c ? "✔ " + p.c : "💬"}</small>` : p.c ? `✔${p.c}` : p.in_app ? "📹" : "•";
   return L.divIcon({className: "bubble-wrap", iconSize: [size, size + 8], iconAnchor: [size / 2, ev ? size / 2 : size + 8],
-    html: `<div class="bubble${cls}${fresh}" style="width:${size}px;height:${size}px;opacity:${op};font-size:${Math.max(13, size / 4)}px">${label}</div>`});
+    html: `<div class="bubble${cls}${fresh}" style="width:${size}px;height:${size}px;opacity:${op};font-size:${Math.max(13, size / 4)}px">${label}${approx}</div>`});
 }
 function render(quiet) {
   const vis = visiblePosts(), alive = new Set();
@@ -510,6 +538,7 @@ function render(quiet) {
     else markers[p.id] = L.marker([p.lat, p.lng], {icon, zIndexOffset: z}).on("click", () => openPost(p.id)).addTo(layer);
   });
   Object.keys(markers).forEach(id => { if (!alive.has(id)) { layer.removeLayer(markers[id]); delete markers[id]; } });
+  drawApprox(vis);
   renderTimeline(); renderMe();
   const typing = document.activeElement && /^(dmText)$/.test(document.activeElement.id);
   if (!(quiet && (tab === "msgs" && typing))) renderSide();
@@ -590,6 +619,7 @@ function postCard(p) {
       ${!ev && p.c ? `<span class="tag ok">✔ ${p.c}</span>` : ""}${!ev && contested(p) ? `<span class="tag bad">⚠ umstritten</span>` : ""}
       ${p.in_app ? '<span class="tag rec" title="Direkt in Point aufgenommen">📹 in Point aufgenommen</span>' : ""}
       ${!ev && !p.gps ? `<span class="tag" title="Ort nicht per GPS bestätigt">📌 manuell</span>` : ""}
+      ${p.anon ? '<span class="tag priv" title="Ort absichtlich ungenau">≈ Ort ungefähr</span>' : ""}
       ${p.ad ? '<span class="tag adv">💼 Werbung</span>' : ""}${chipOf(linkOf(p))}</div>
     ${ev ? `<h5>${esc(p.title)}</h5>` : ""}<p>${textHtml(p.text)}</p>${mediaHtml(p, "thumb")}
   </div>`;
@@ -925,6 +955,7 @@ function openReset() {
 function openVerify() {
   show("m2", `<button class="x" data-close>×</button><h3>Verifizierung</h3>
     <p>Verifizierte Konten erscheinen auf der ✔ verifizierten Karte und dürfen abstimmen.</p>
+    <div class="note">Verifizierte erscheinen mit ihrem <b>echten Vornamen und einer festen Nummer</b>, z. B. „Mesut1“. Im Wilden Westen ist jeder Name erlaubt.</div>
     <div class="note">Die automatische Prüfung per SMS startet bald. Bis dahin schaltet das Point-Team Konten von Hand frei – in der Startphase laden wir die ersten Reporter persönlich ein.</div>`);
 }
 async function uploadImage(blob, name) {
@@ -937,7 +968,8 @@ function openSettings() {
   let avatarBlob = null, avatarDel = false, coverBlob = null, cover = u.coverImg ? null : (u.cover || COVERS[0]);
   show("m2", `<button class="x" data-close>×</button><h3>⚙ Profil & Einstellungen</h3>
     <h4>Profil</h4>
-    <label class="f">Anzeigename</label><input type="text" id="stName" maxlength="30" value="${esc(u.name)}">
+    <label class="f">Anzeigename</label><input type="text" id="stName" maxlength="30" value="${esc(u.rawName || u.name)}" ${u.handle ? "disabled" : ""}>
+    ${u.handle ? `<div class="note">✔ Verifiziert: Du erscheinst überall als <b>${esc(u.handle)}</b> – dein echter Vorname mit fester Nummer. So gibt es keine Verwechslungen.</div>` : ""}
     <label class="f">Über mich</label><textarea id="stBio" maxlength="200" style="min-height:60px">${esc(u.bio || "")}</textarea>
     <label class="f">Profilbild</label>
     <div class="row" style="margin-top:0"><div class="avatar" id="stAvPrev">${avInner(u)}</div><label class="btn">📷 Bild wählen<input type="file" id="stAv" accept="image/*" hidden></label><button id="stAvDel">Entfernen</button></div>
@@ -973,7 +1005,7 @@ function openSettings() {
   $("#stCv").onchange = async e => { const f = e.target.files[0]; if (!f) return;
     try { coverBlob = await imageBlob(f, 1200, .78); cover = null; $$("[data-cover]").forEach(x => x.classList.remove("on")); toast("Titelbild gewählt – Speichern nicht vergessen"); } catch { toast("Bild konnte nicht gelesen werden."); } };
   $("#stSave").onclick = async () => {
-    const n = $("#stName").value.trim(); if (n.length < 2) return toast("Name zu kurz.");
+    const n = u.handle ? (u.rawName || u.name) : $("#stName").value.trim(); if (n.length < 2) return toast("Name zu kurz.");
     const links = {}; for (const el of $$("[data-link]")) { const k = el.dataset.link, raw = el.value.trim(); if (!raw) continue;
       const v = LINK_KINDS[k][2] && !/[./]/.test(raw) ? LINK_KINDS[k][2] + raw.replace(/^@/, "") : normUrl(raw);
       if (!v) return toast(`Link bei ${LINK_KINDS[k][1]} ist ungültig.`); links[k] = v; }
@@ -1046,7 +1078,7 @@ function renderPost(p) {
     <div class="meta">${authorHtml(p)}<span>${fmtDate(tOf(p))}</span>
       ${ev ? '<span class="tag ev">📅 Veranstaltung</span>' : p.gps ? '<span class="tag ok">📍 GPS vor Ort</span>' : '<span class="tag">📌 Ort manuell gesetzt</span>'}
       ${p.in_app ? '<span class="tag rec">📹 in Point aufgenommen</span>' : ""}
-      ${p.anon ? '<span class="tag priv" title="Ort absichtlich ungenau">🕶 Ort ungefähr</span>' : ""}
+      ${p.anon ? '<span class="tag priv" title="Ort absichtlich ungenau">≈ Ort ungefähr (±600 m)</span>' : ""}
       ${p.ad ? '<span class="tag adv">💼 Werbung</span>' : ""}<span title="Aufrufe">👁 ${fmtNum(p.nViews)} Aufrufe</span></div>
     ${late ? `<div class="loc" style="margin-top:6px">Aufgenommen ${fmtDate(p.recorded_at)} · geteilt ${fmtDate(p.created_at)}</div>` : ""}
     ${ev ? `<h3 style="margin:10px 0 2px">${esc(p.title)}</h3><div style="color:#b9a2ff;font-weight:600">📅 ${fmtEvent(p.event_at)} · ${until(p.event_at)}</div>` : ""}
@@ -1353,7 +1385,7 @@ const LEGAL = {
   help: `<h3>So funktioniert Point</h3>
     <p>🗺️ <b>Karte statt Hashtags:</b> Zoome dorthin, wo etwas passiert. Jede Blase ist ein Post. Je mehr Kommentare und Bestätigungen, desto größer. 👁 zeigt, wie viele Menschen ihn gesehen haben.</p>
     <p>✔ <b>Verifizierte Karte:</b> nur verifizierte Konten, die per GPS vor Ort gepostet haben.<br>🤠 <b>Wilder Westen:</b> alles – auch ungeprüft. Kritisch lesen!</p>
-    <p>🟢 <b>Grün</b> = von vielen vor Ort bestätigt. ⚪ <b>Grau</b> = umstritten. 🟣 <b>Lila</b> = Veranstaltung. Gestrichelt = versteckt gepostet.</p>
+    <p>🟢 <b>Grün</b> = von vielen vor Ort bestätigt. ⚪ <b>Grau</b> = umstritten. 🟣 <b>Lila</b> = Veranstaltung. <b>≈</b> mit gestricheltem Kreis = versteckt gepostet, der genaue Ort liegt irgendwo im Kreis.</p>
     <p>📹 <b>Aufnehmen:</b> Videos und Fotos direkt in Point aufnehmen – Ort und Uhrzeit werden festgehalten. Später teilen über 📁 Entwürfe.</p>
     <p>⏱ <b>Zeitleiste:</b> „Live“ = letzte 24 Stunden, Datum = Archiv, „Demnächst“ = kommende Veranstaltungen.</p>
     <p>⏳ <b>Abos:</b> Folgen gilt ${CFG.FOLLOW_DAYS} Tage. Unter „Folge ich → Meine Abos“ verlängerst du kostenlos.</p>
@@ -1431,6 +1463,7 @@ sb.auth.onAuthStateChange((event, session) => {
   if (["SIGNED_IN", "SIGNED_OUT", "INITIAL_SESSION", "USER_UPDATED"].includes(event)) setTimeout(() => onSession(session), 0);
 });
 render();
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
 setInterval(() => { if (!document.hidden) refresh(false); }, CFG.POLL_S * 1000);
 setInterval(() => { if (tl.mode === "live") render(true); }, 60e3);
 setTimeout(route, 1200);

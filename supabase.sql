@@ -569,3 +569,33 @@ alter function public.follow_term() set search_path = public;
 alter function public.km(float8, float8, float8, float8) set search_path = public;
 -- Hinweis: Die Ansichten feed, profile_stats, leaderboard und ads_active laufen absichtlich mit den Rechten
 -- des Erstellers, damit z. B. Autoren versteckter Posts geschützt bleiben. Die Warnung im Sicherheitscheck ist bekannt.
+
+-- =====================================================================
+-- VERIFIZIERTE NAMEN: echter Vorname + feste Nummer (Mesut1, Mesut2 …)
+-- Freischalten: update profiles set first_name = 'Mesut', verified = true where id = '…';
+-- =====================================================================
+alter table public.profiles add column if not exists first_name text
+  check (first_name is null or first_name ~ '^[A-Za-zÀ-ÖØ-öø-ÿ][A-Za-zÀ-ÖØ-öø-ÿ\- ]{1,29}$');
+alter table public.profiles add column if not exists handle text unique;
+create table if not exists public.name_counters (name_key text primary key, last int not null default 0);
+alter table public.name_counters enable row level security;
+create or replace function public.assign_handle() returns trigger
+language plpgsql security definer set search_path = public as $$
+declare n int;
+begin
+  if new.verified then
+    if new.first_name is null then raise exception 'Für die Verifizierung wird der echte Vorname benötigt.'; end if;
+    new.first_name := initcap(trim(new.first_name));
+    if old.verified and old.handle is not null and old.first_name = new.first_name then new.handle := old.handle;
+    else
+      insert into name_counters (name_key, last) values (lower(new.first_name), 1)
+      on conflict (name_key) do update set last = name_counters.last + 1 returning last into n;
+      new.handle := replace(new.first_name, ' ', '') || n;
+    end if;
+  else new.handle := null; end if;
+  return new;
+end $$;
+revoke execute on function public.assign_handle() from public, anon, authenticated;
+drop trigger if exists profiles_handle on public.profiles;
+create trigger profiles_handle before update of verified, first_name on public.profiles for each row execute function public.assign_handle();
+-- feed- und leaderboard-Ansicht zeigen coalesce(handle, name) (siehe Migration "verified_handles")
