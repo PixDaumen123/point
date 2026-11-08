@@ -84,6 +84,7 @@
   .bubble.ev{background:radial-gradient(circle at 35% 30%,#a78bfa,#6d28d9);--tip:#6d28d9;border-radius:30%}
   .bubble.ev::after{display:none}
   .bubble.priv{border:2px dashed #fff8}
+  #centerDot{position:absolute;left:50%;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;border:2px solid #fff;background:#4da3ffcc;box-shadow:0 0 0 2px #0008;pointer-events:none;z-index:450}
   #alBtn{top:104px;right:12px;padding:6px 11px;font-size:13px;color:var(--text);border-radius:12px}
   #alBtn.on{border-color:#ff9f1a;color:#ffc46b}
   .al{width:28px;height:28px;border-radius:8px;transform:rotate(45deg);display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px #000a;border:2px solid #fff}
@@ -1502,6 +1503,7 @@ async function createPost() {
 $("#fab").onclick = () => openNew(tl.mode === "future" ? "event" : "news");
 
 /* ======================= Rechtstexte & Hilfe ======================= */
+const OWNER = {name: "[Vor- und Nachname]", street: "[Straße, Hausnummer]", city: "[PLZ Ort]", mail: "[E-Mail-Adresse]"};
 const LEGAL = {
   help: `<h3>So funktioniert Point</h3>
     <p>🗺️ <b>Karte statt Hashtags:</b> Zoome dorthin, wo etwas passiert. Jede Blase ist ein Post. Je mehr Kommentare und Bestätigungen, desto größer. 👁 zeigt, wie viele Menschen ihn gesehen haben.</p>
@@ -1518,17 +1520,35 @@ const LEGAL = {
   rules: `<h3>Regeln</h3><p>1. Poste nur, was du selbst siehst. Keine Gerüchte als Tatsachen.</p><p>2. Keine erkennbaren Gesichter von Verletzten, keine Kennzeichen, keine privaten Adressen.</p>
     <p>3. Bestätige nur, was du vor Ort selbst siehst.</p><p>4. Kein Hass, keine Hetze, keine Gewaltaufrufe, kein Spam.</p><p>5. Werbung immer als „Werbung“ kennzeichnen.</p><p>6. Bei Notfällen zuerst 110 / 112 anrufen – dann posten.</p>
     <p>Verstöße führen zu Punktabzug, Ausblendung oder Sperrung.</p>`,
-  privacy: `<h3>Datenschutzerklärung (Entwurf)</h3><p class="note warn">Entwurf – vor dem offiziellen Start von einer Fachperson prüfen lassen.</p>
-    <p><b>Verantwortlich:</b> [Name, Anschrift, E-Mail]</p><p><b>Was wir speichern:</b> E-Mail, Anzeigename, Profilbild, Passwort (verschlüsselt), deine Posts mit Ort, Kommentare, Nachrichten, Abos, Points. Das Geburtsjahr wird nicht gespeichert.</p>
-    <p><b>Aufrufe:</b> Wir zählen, ob ein Konto (oder ohne Konto: eine zufällige Gerätekennung) einen Post gesehen hat – nur als Zahl.</p>
-    <p><b>Standort:</b> Nur beim Posten, Aufnehmen bzw. Abstimmen, nie im Hintergrund. Im versteckten Modus wird nur ein ungefährer Ort gespeichert. Beim Abstimmen wird dein Standort nur geprüft, nicht gespeichert. Fotos werden ohne Metadaten gespeichert.</p>
-    <p><b>Eingebettete Inhalte:</b> YouTube- und X-Inhalte werden erst nach deinem Klick geladen.</p>
-    <p><b>Dienstleister:</b> Supabase (Datenbank und Anmeldung), Netlify (Hosting), Esri (Kartenbilder), OpenStreetMap Nominatim (Ortssuche).</p>
-    <p><b>Deine Rechte:</b> Auskunft, Berichtigung, Löschung (Einstellungen → Konto löschen), Datenexport, Beschwerde bei der Aufsichtsbehörde (Hessen: HBDI).</p>`,
-  imprint: `<h3>Impressum</h3><p class="note warn">Pflichtangaben nach § 5 DDG vor dem offiziellen Start eintragen.</p><p>[Vor- und Nachname]<br>[Straße, Hausnummer]<br>[PLZ Ort]<br>E-Mail: [Adresse]</p>
-    <p><b>Meldestelle für rechtswidrige Inhalte (DSA):</b> über „⚑ Melden“ an jedem Post oder per E-Mail.</p>`,
-  terms: `<h3>Nutzungsbedingungen (Entwurf)</h3><p class="note warn">Entwurf – vor dem offiziellen Start rechtlich prüfen lassen.</p>
-    <p>Nutzung ab ${CFG.MIN_AGE} Jahren. Du bist für deine Inhalte verantwortlich und räumst Point das Recht ein, sie anzuzeigen. Werbung und Sponsoring müssen gekennzeichnet werden. Wir dürfen Inhalte entfernen und Konten sperren, die gegen die Regeln oder Gesetze verstoßen. Point übernimmt keine Gewähr für die Richtigkeit von Nutzerbeiträgen.</p>`,
+  privacy: `<h3>Datenschutzerklärung</h3><p class="note warn">Entwurf – vor dem offiziellen Start von einer Fachperson prüfen lassen.</p>
+    <h4>1. Verantwortlich</h4><p>${OWNER.name}, ${OWNER.street}, ${OWNER.city} · E-Mail: ${OWNER.mail}</p>
+    <h4>2. Welche Daten, wofür, auf welcher Grundlage</h4>
+    <p><b>Konto</b> (E-Mail, Passwort verschlüsselt, Anzeigename, Vorname bei verifizierten Konten, Profilbild, Bio, Links): zur Bereitstellung von Point – Art. 6 Abs. 1 lit. b DSGVO (Vertrag).</p>
+    <p><b>Inhalte</b> (Posts mit Ort und Zeit, Fotos/Videos ohne Metadaten, Kommentare, Abstimmungen, Nachrichten, Abos, Freundschaften, Points-Buchungen): Art. 6 Abs. 1 lit. b DSGVO. Posts und ihr Ort sind öffentlich sichtbar; im versteckten Modus ohne Namen und mit um ca. 600 m verschobenem Ort.</p>
+    <p><b>Standort</b>: nur wenn du postest, aufnimmst oder abstimmst – nie im Hintergrund. Beim Abstimmen wird der Abstand nur geprüft, nicht gespeichert. „Mein Ort“ wird auf ca. 1 km gerundet und nur für dich und für Benachrichtigungen genutzt.</p>
+    <p><b>Aufrufe und Anzeigen</b>: Wir zählen Aufrufe von Posts, Anzeigen und Sponsorflächen als Zahl (ohne Konto über eine zufällige Gerätekennung im Browser) – berechtigtes Interesse an Reichweitenmessung, Art. 6 Abs. 1 lit. f DSGVO. Kein Tracking über andere Seiten, keine Werbe-Profile.</p>
+    <p><b>Benachrichtigungen</b>: nur wenn du sie einschaltest (Art. 6 Abs. 1 lit. a DSGVO); abschaltbar jederzeit.</p>
+    <p><b>Lokaler Speicher</b> im Browser (Einstellungen, Entwürfe, Gerätekennung): technisch nötig bzw. von dir gewünscht (§ 25 Abs. 2 TDDDG).</p>
+    <h4>3. Empfänger und Dienstleister</h4>
+    <p>Supabase (Datenbank, Anmeldung, Dateien; Server in der EU), Netlify (Hosting), Esri (Kartenbilder), OpenStreetMap Nominatim (Ortssuche), Bright Sky / Deutscher Wetterdienst (Wetter), Bundesamt für Bevölkerungsschutz (NINA-Warnungen) und Die Autobahn GmbH (Verkehr) – dabei wird nur der Kartenausschnitt bzw. deine IP-Adresse technisch übertragen. Übersetzen nutzt die Funktion deines Browsers oder – nach Klick – Google Übersetzer. YouTube- und X-Inhalte laden erst nach deinem Klick. Bei Dienstleistern außerhalb der EU erfolgt die Übermittlung auf Grundlage von Standardvertragsklauseln bzw. dem EU-US Data Privacy Framework.</p>
+    <h4>4. Speicherdauer</h4><p>Solange dein Konto besteht. Beim Löschen des Kontos werden alle deine Daten gelöscht; Sicherungskopien beim Dienstleister spätestens nach 7 Tagen.</p>
+    <h4>5. Kinder und Jugendliche</h4><p>Konten erst ab ${CFG.MIN_AGE} Jahren. 16- und 17-Jährige posten immer versteckt und erscheinen nicht in der Rangliste.</p>
+    <h4>6. Deine Rechte</h4><p>Auskunft, Berichtigung, Löschung (Einstellungen → Konto löschen), Einschränkung, Datenübertragbarkeit (Einstellungen → Daten exportieren), Widerspruch, Widerruf einer Einwilligung. Beschwerde bei einer Aufsichtsbehörde, z. B. dem Hessischen Beauftragten für Datenschutz und Informationsfreiheit (HBDI).</p>`,
+  imprint: `<h3>Impressum</h3><p>Angaben gemäß § 5 DDG</p><p>${OWNER.name}<br>${OWNER.street}<br>${OWNER.city}<br>E-Mail: ${OWNER.mail}</p>
+    <p><b>Verantwortlich für den Inhalt nach § 18 Abs. 2 MStV:</b> ${OWNER.name}, Anschrift wie oben.</p>
+    <p><b>Kontaktstelle nach Art. 11 und 12 DSA:</b> ${OWNER.mail} (Deutsch, Englisch).</p>
+    <p><b>Meldung rechtswidriger Inhalte (Art. 16 DSA):</b> über „⚑ Melden“ an jedem Post oder per E-Mail.</p>
+    <p><b>Hinweis:</b> Beiträge stammen von Nutzerinnen und Nutzern. Wir prüfen sie nicht vorab, entfernen rechtswidrige Inhalte aber nach Kenntnis unverzüglich. Amtliche Warnungen stammen vom BBK (NINA), Wetterdaten vom DWD (über Bright Sky), Verkehrsmeldungen von der Autobahn GmbH – maßgeblich ist immer die Originalquelle.</p>
+    <p>Wir nehmen nicht an Streitbeilegungsverfahren vor einer Verbraucherschlichtungsstelle teil.</p>`,
+  terms: `<h3>Nutzungsbedingungen</h3><p class="note warn">Entwurf – vor dem offiziellen Start rechtlich prüfen lassen.</p>
+    <h4>1. Point</h4><p>Point ist eine kostenlose Karte für ortsbezogene Meldungen und Veranstaltungen. Betreiber: ${OWNER.name} (siehe Impressum).</p>
+    <h4>2. Konto</h4><p>Nutzung mit Konto ab ${CFG.MIN_AGE} Jahren, ein Konto pro Person, wahre Angaben bei der Verifizierung. Zugangsdaten geheim halten.</p>
+    <h4>3. Deine Inhalte</h4><p>Du bist für deine Beiträge verantwortlich. Du räumst Point ein einfaches, kostenloses Recht ein, sie auf Point anzuzeigen und über Teilen-Links zu verbreiten, solange sie online sind. Verboten sind rechtswidrige Inhalte, Hass und Hetze, Gewaltaufrufe, Falschmeldungen, Spam, Bilder Verletzter mit erkennbarem Gesicht und Inhalte, die Rechte Dritter verletzen. Werbung und Sponsoring musst du kennzeichnen.</p>
+    <h4>4. Moderation</h4><p>Wir dürfen Inhalte ausblenden oder entfernen und Konten einschränken oder sperren, wenn sie gegen diese Bedingungen oder Gesetze verstoßen. Wir begründen das und du kannst widersprechen (Art. 17, 20 DSA).</p>
+    <h4>5. 🪙 Points</h4><p>Points sind Treuepunkte für die Nutzung von Point. Sie haben keinen Geldwert, können nicht gekauft, verkauft oder übertragen werden und begründen keinen Anspruch auf Auszahlung. Sie können für Funktionen in Point eingesetzt werden (z. B. Hervorheben, Werbefläche, lokale Anzeigen). Points aus Regelverstößen oder Missbrauch dürfen wir abziehen. Mit dem Löschen des Kontos verfallen sie. Ein späterer Prämien- oder Auszahlungsplan wird gesondert geregelt.</p>
+    <h4>6. Abos</h4><p>Folgen gilt 12 Monate und kann kostenlos verlängert werden.</p>
+    <h4>7. Haftung</h4><p>Point übernimmt keine Gewähr für die Richtigkeit von Nutzerbeiträgen, Warnungen und Wetterdaten. Bei Gefahr gilt: zuerst 110 / 112. Wir haften unbeschränkt bei Vorsatz und grober Fahrlässigkeit sowie bei Verletzung von Leben, Körper oder Gesundheit, sonst nur bei Verletzung wesentlicher Pflichten und begrenzt auf den vorhersehbaren Schaden.</p>
+    <h4>8. Änderungen und Kündigung</h4><p>Du kannst dein Konto jederzeit löschen. Änderungen dieser Bedingungen kündigen wir rechtzeitig an. Es gilt deutsches Recht.</p>`,
 };
 document.addEventListener("click", e => { const l = e.target.closest("[data-legal]"); if (!l) return; e.preventDefault(); e.stopPropagation();
   show("m2", `<button class="x" data-close>×</button><div class="legal">${LEGAL[l.dataset.legal]}</div>`); }, true);
@@ -1665,7 +1685,7 @@ const WX_ICON = {"clear-day": "☀️", "clear-night": "🌙", "partly-cloudy-da
   rain: "🌧️", sleet: "🌨️", snow: "❄️", hail: "🌨️", thunderstorm: "⛈️"};
 const WX_SEV = {minor: ["Wetterwarnung", "#f5c518"], moderate: ["Markante Wetterwarnung", "#ff9f1c"], severe: ["Unwetterwarnung", "#ff4d3d"], extreme: ["Extremes Unwetter", "#b46cff"]};
 const wxCache = {}; let wxT;
-const wxEl = document.createElement("div"); wxEl.id = "wx"; wxEl.className = "ov"; wxEl.style.display = "none"; $("#mapwrap").appendChild(wxEl);
+const wxEl = document.createElement("div"); wxEl.id = "wx"; wxEl.className = "ov"; wxEl.title = "Wetter am blauen Punkt in der Kartenmitte"; wxEl.style.display = "none"; $("#mapwrap").appendChild(wxEl);
 async function updateWeather() {
   if (map.getZoom() < 7) { wxEl.style.display = "none"; return; }
   const c = map.getCenter(), key = c.lat.toFixed(1) + "," + c.lng.toFixed(1);
@@ -1797,6 +1817,7 @@ const isBoosted = p => p.boost_until && new Date(p.boost_until) > Date.now();
 /* ---------- ⚠ Amtliche Warnungen (NINA/BBK) & Autobahn-Verkehr ---------- */
 map.attributionControl.addAttribution("Warnungen: BBK/NINA · Verkehr: Autobahn GmbH");
 const alLayer = L.layerGroup().addTo(map);
+$("#mapwrap").insertAdjacentHTML("beforeend", '<div id="centerDot" title="Kartenmitte – hierfür gilt das Wetter oben rechts"></div>');
 const alBtn = document.createElement("button"); alBtn.id = "alBtn"; alBtn.className = "ov"; $("#mapwrap").appendChild(alBtn);
 let ALERTS = [], alOn = lsGet("point-alerts", true);
 const alIcon = a => a.source === "autobahn" ? (a.kind === "closure" ? "⛔" : "🚗") : a.kind === "police" ? "🚓" : a.kind === "lhp" ? "🌊" : "⚠";
