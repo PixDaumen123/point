@@ -1,9 +1,20 @@
 [build]
   publish = "."
 
+# Geteilte Inhalte aus anderen Apps (z. B. X → Teilen → Point)
+[[redirects]]
+  from = "/share-target"
+  to = "/index.html"
+  status = 200
+
 [[headers]]
   for = "/*"
   [headers.values]
     X-Content-Type-Options = "nosniff"
     Referrer-Policy = "strict-origin-when-cross-origin"
     Permissions-Policy = "geolocation=(self), camera=(self), microphone=(self)"
+
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"

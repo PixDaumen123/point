@@ -84,6 +84,14 @@
   .bubble.ev{background:radial-gradient(circle at 35% 30%,#a78bfa,#6d28d9);--tip:#6d28d9;border-radius:30%}
   .bubble.ev::after{display:none}
   .bubble.priv{border:2px dashed #fff8}
+  .bubble.offi{background:radial-gradient(circle at 35% 30%,#5aa9ff,#1d4ed8);--tip:#1d4ed8;border:2px solid #f5c518}
+  .tag.off{color:#9cc7ff;border-color:#2b4f8a}
+  .offb{font-size:12px}
+  #wx{top:62px;right:12px;padding:6px 10px;font-size:13px;cursor:pointer;display:flex;gap:6px;align-items:center}
+  #wx .wxa{color:#111;border-radius:999px;padding:1px 7px;font-weight:700;font-size:12px}
+  .pl-wrap{background:none;border:none}
+  .pl{width:22px;height:22px;border-radius:50%;background:#171a21d9;border:1px solid #4a5262;display:flex;align-items:center;justify-content:center;font-size:12px;box-shadow:0 2px 6px #0007}
+  .pl.sight{border-color:#8a7a2e}
   .bubble.fr{outline:3px solid #f5c518;outline-offset:2px}
   .bubble.fol{outline:3px solid #4da3ff;outline-offset:2px}
   .tr{background:none;border:none;color:var(--muted);padding:0;font-size:12px;min-height:0;cursor:pointer}
@@ -154,6 +162,7 @@
     #mapType{top:10px;left:60px;right:12px;transform:none}
     #mapType button{flex:1;padding:7px 6px;font-size:12.5px;white-space:nowrap}
     #search{top:58px;left:60px;right:12px;width:auto}
+    #wx{top:104px;right:12px}
     #timeline{left:8px;right:8px;bottom:8px;max-width:none;flex-wrap:nowrap;overflow-x:auto;padding:6px 8px}
     #timeline button,#timeline input,#timeline select{flex:none;padding:6px 8px}
     #tlLabel{display:none}
@@ -229,7 +238,7 @@
     </header>
     <div class="tabs">
       <button data-tab="feed" class="on">Feed</button>
-      <button data-tab="top" title="Die meistdiskutierten und meistbestätigten Posts der letzten 24 Stunden">🔥 Top 24h</button>
+      <button data-tab="top" title="Die meistdiskutierten Posts der letzten Stunden – überall oder in deinem Umkreis">🔥 Top</button>
       <button data-tab="follow">Folge ich</button>
       <button data-tab="msgs">Nachrichten</button>
       <button data-tab="rank">Rangliste</button>
@@ -242,7 +251,7 @@
     </div>
     <div id="side"></div>
     <footer>
-      <button data-legal="help">So funktioniert's</button><button data-legal="rules">Regeln</button>
+      <button id="regionBtn">📍 Region wählen</button><button data-legal="help">So funktioniert's</button><button data-legal="rules">Regeln</button>
       <button data-legal="privacy">Datenschutz</button><button data-legal="imprint">Impressum</button><button data-legal="terms">AGB</button>
     </footer>
   </aside>
@@ -331,10 +340,10 @@ const S = {me: null, email: null, users: {}, posts: [], byId: {}, follows: [], f
   device: lsGet("point-device", null), consent: lsGet("point-consent", {yt: false, x: false}), seen: lsGet("point-seen", false)};
 if (!S.device) { S.device = rid().replace(/-/g, ""); lsSet("point-device", S.device); }
 
-const mapUser = r => ({id: r.id, name: r.handle || r.name, rawName: r.name, handle: r.handle, bio: r.bio || "", joined: r.joined, verified: r.verified, minor: r.minor, points: r.points || 0,
+const mapUser = r => ({id: r.id, badge: r.badge, badgeTitle: r.badge_title, name: r.handle || r.name, rawName: r.name, handle: r.handle, bio: r.bio || "", joined: r.joined, verified: r.verified, minor: r.minor, points: r.points || 0,
   avatar: r.avatar_url, cover: r.cover && !/^https:/.test(r.cover) ? r.cover : COVERS[0], coverImg: r.cover && /^https:/.test(r.cover) ? r.cover : null,
   links: r.links || {}, sponsor: r.sponsor, settings: {privacy: r.privacy, dmFrom: r.dm_from, hideHistory: r.hide_history}});
-const mapPost = r => ({id: r.id, uid: r.uid || (S.myPosts.has(r.id) ? S.me : null), kind: r.kind, title: r.title, text: r.text, event_at: r.event_at,
+const mapPost = r => ({id: r.id, uid: r.uid || (S.myPosts.has(r.id) ? S.me : null), badge: r.author_badge, badge_title: r.author_badge_title, kind: r.kind, title: r.title, text: r.text, event_at: r.event_at,
   lat: r.lat, lng: r.lng, gps: r.gps, anon: r.anon, sensitive: r.sensitive, media_url: r.media_url, media_type: r.media_type, created_at: r.created_at,
   link: r.link_url || "", recorded_at: r.recorded_at, in_app: r.in_app, ad: r.is_ad, author_verified: r.author_verified, verified_post: r.verified_post,
   c: +r.confirms || 0, d: +r.disputes || 0, nComments: +r.comments || 0, nGoing: +r.going || 0, nViews: +r.views || 0});
@@ -353,7 +362,7 @@ const isLive = p => Date.now() - tOf(p) < CFG.LIVE_H * H;
 const isVerifiedPost = p => !!p.verified_post;
 const score = p => p.kind === "event" ? p.nGoing + p.nComments : p.nComments + 2 * p.c - 2 * p.d;
 const blockedByMe = id => S.blocks.includes(id);
-const isMine = p => p.uid === S.me || S.myPosts.has(p.id);
+const isMine = p => !!S.me && (p.uid === S.me || S.myPosts.has(p.id));
 const level = pts => { let i = 0; LEVELS.forEach((l, k) => { if (pts >= l[0]) i = k; }); return {i, name: LEVELS[i][1], icon: LEVELS[i][2], next: LEVELS[i + 1]}; };
 const ACT = {green: "Sehr aktiv", yellow: "Aktiv", red: "Wenig aktiv"};
 const TRUST = {grey: "Noch zu wenig Bewertungen", green: "Posts werden sehr oft bestätigt", yellow: "Posts werden teils bestätigt", red: "Posts wird oft widersprochen"};
@@ -379,7 +388,7 @@ function canDM(to) {
 
 /* ======================= Laden ======================= */
 async function loadUsers() {
-  const rows = await q(sb.from("profiles").select("id,name,handle,bio,joined,verified,minor,points,avatar_url,cover,links,sponsor,privacy,dm_from,hide_history").limit(5000));
+  const rows = await q(sb.from("profiles").select("id,name,handle,bio,joined,verified,minor,points,avatar_url,cover,links,sponsor,privacy,dm_from,hide_history,badge,badge_title").limit(5000));
   S.users = {}; rows.forEach(r => S.users[r.id] = mapUser(r));
 }
 async function loadSocial() {
@@ -395,7 +404,7 @@ async function loadSocial() {
   S.blocks = bl.map(x => x.b);
 }
 async function loadMine() {
-  if (!S.me) { S.myVotes = {}; S.myGoing = {}; S.myPosts = new Set(); S.plog = []; return; }
+  if (!S.me) { S.myVotes = {}; S.myGoing = {}; S.myPosts = new Set(); S.plog = []; S.place = null; return; }
   const [v, g, p, l, ss, fs] = await Promise.all([
     q(sb.from("votes").select("post_id,v")), q(sb.from("going").select("post_id").eq("uid", S.me)),
     q(sb.from("posts").select("id,created_at").eq("uid", S.me)), q(sb.from("points_log").select("pts,why,created_at").order("created_at", {ascending: false}).limit(8)),
@@ -403,6 +412,7 @@ async function loadMine() {
   S.myVotes = Object.fromEntries(v.map(x => [x.post_id, x.v])); S.myGoing = Object.fromEntries(g.map(x => [x.post_id, true]));
   S.myPosts = new Set(p.map(x => x.id)); S.myLastPost = p.reduce((m, x) => Math.max(m, new Date(x.created_at).getTime()), 0);
   S.plog = l; S.sponsorStats = ss[0] || {imp: 0, clicks: 0}; S.myFollowStats = fs[0] || {active: 0, expired: 0};
+  await loadPlace();
 }
 async function loadPosts() {
   const R = timeRange(), iso = t => new Date(Math.max(0, Math.min(t, 8.64e15))).toISOString();
@@ -494,7 +504,6 @@ const bases = {
   "Satellit": L.layerGroup([esri("World_Imagery"), esri("Reference/World_Boundaries_and_Places")]),
 };
 bases["Dunkel"].addTo(map);
-L.control.layers(bases, null, {position: "topleft"}).addTo(map);
 const layer = L.layerGroup().addTo(map);
 const approxLayer = L.layerGroup().addTo(map);   // Kreis um versteckte Posts: "irgendwo hier"
 let markers = {};
@@ -540,6 +549,7 @@ function bubbleIcon(p) {
   let cls = ev ? " ev" : contested(p) ? " bad" : confirmed(p) ? " ok" : "";
   if (p.anon) cls += " priv";
   else if (S.me && p.uid && p.uid !== S.me) { if (areFriends(S.me, p.uid)) cls += " fr"; else if (isFollowing(S.me, p.uid)) cls += " fol"; }
+  if (p.badge && !ev) cls = cls.replace(/ (ok|bad)/, "") + " offi";
   const fresh = tl.mode === "live" && !ev && age < 15 * 6e4 ? " fresh" : "";
   const approx = p.anon && !tiny ? '<span class="approx" title="Ungefährer Ort (versteckt gepostet)">≈</span>' : "";
   const label = tiny ? (ev ? "📅" : "") : ev ? `📅<small>${p.nGoing} gehen hin</small>`
@@ -611,7 +621,7 @@ map.on("moveend", () => { if (tab === "feed") renderSide(); });
 
 const avInner = u => u.avatar ? `<img src="${esc(u.avatar)}" alt="">` : esc((u.name || "?")[0]);
 const av = u => `<span class="av">${avInner(u)}</span>`;
-const nameHtml = id => { const u = user(id); return `<span class="who" data-user="${id}">${av(u)}<b>${esc(u.name)}</b></span>${u.verified ? ' <span class="vb" title="Verifiziert">✔</span>' : ""}`; };
+const nameHtml = id => { const u = user(id); return `<span class="who" data-user="${id}">${av(u)}<b>${esc(u.name)}</b></span>${u.verified ? ' <span class="vb" title="Verifiziert">✔</span>' : ""}${u.badge ? ` <span class="offb" title="${esc(u.badgeTitle || "Offizielles Konto")}">🏛</span>` : ""}`; };
 function renderMe() {
   const u = me();
   $("#meBtn").innerHTML = u ? `<span class="pts" title="Deine Punkte">${level(u.points).icon} ${u.points}</span>${av(u)}${esc(u.name)}${u.verified ? ' <span class="vb">✔</span>' : ""}` : "Anmelden";
@@ -640,7 +650,7 @@ function postCard(p) {
       ${p.in_app ? '<span class="tag rec" title="Direkt in Point aufgenommen">📹 in Point aufgenommen</span>' : ""}
       ${!ev && !p.gps ? `<span class="tag" title="Ort nicht per GPS bestätigt">📌 manuell</span>` : ""}
       ${p.anon ? '<span class="tag priv" title="Ort absichtlich ungenau">≈ Ort ungefähr</span>' : ""}
-      ${p.ad ? '<span class="tag adv">💼 Werbung</span>' : ""}${chipOf(linkOf(p))}</div>
+      ${p.ad ? '<span class="tag adv">💼 Werbung</span>' : ""}${p.badge ? `<span class="tag off">🏛 ${esc(p.badge_title || "Offiziell")}</span>` : ""}${chipOf(linkOf(p))}</div>
     ${ev ? `<h5>${esc(p.title)}</h5>` : ""}<p>${textHtml(p.text)}</p>${mediaHtml(p, "thumb")}
   </div>`;
 }
@@ -694,22 +704,38 @@ function renderSide() {
 }
 function bindSeg(root) { root.querySelectorAll("[data-fv]").forEach(b => b.onclick = () => { followView = b.dataset.fv; renderSide(); }); }
 
-/* ======================= Top 24h ======================= */
+/* ======================= Top ======================= */
+let topScope = "de", topHours = 24;
 async function renderTop(side) {
-  side.innerHTML = '<div class="empty">Lädt …</div>';
-  const a = new Date(Date.now() - CFG.LIVE_H * H).toISOString();
+  const home = homeCenter(), local = topScope === "local";
+  const ctl = `<div class="seg small"><button data-ts="de" class="${local ? "" : "on"}">🌍 Überall</button><button data-ts="local" class="${local ? "on" : ""}">📍 ${esc(home ? `${home.label} (${home.radius_km} km)` : "Mein Umkreis")}</button></div>
+    <div class="seg small" style="margin-top:6px">${[1, 6, 24].map(h => `<button data-th="${h}" class="${h === topHours ? "on" : ""}">Letzte ${h === 1 ? "Stunde" : h + " Std."}</button>`).join("")}</div>`;
+  const bind = () => {
+    side.querySelectorAll("[data-ts]").forEach(b => b.onclick = () => { topScope = b.dataset.ts; renderSide(); });
+    side.querySelectorAll("[data-th]").forEach(b => b.onclick = () => { topHours = +b.dataset.th; renderSide(); });
+    const sp = side.querySelector("#setPlace"); if (sp) sp.onclick = () => me() ? openPlaceSettings() : openHomeChooser();
+  };
+  if (local && !home) {
+    side.innerHTML = ctl + `<div class="note" style="margin-top:8px">Lege deinen Ort fest, dann siehst du hier, was in deiner Stadt gerade diskutiert wird.<div class="row"><button class="primary" id="setPlace">📍 Ort festlegen</button></div></div>`;
+    return bind();
+  }
+  side.innerHTML = ctl + '<div class="empty">Lädt …</div>'; bind();
+  const a = new Date(Date.now() - topHours * H).toISOString();
   let rows = [];
   try { rows = await q(sb.from("feed").select("*").eq("kind", "news").or(`created_at.gte.${a},recorded_at.gte.${a}`).limit(1500)); }
-  catch (e) { side.innerHTML = `<div class="empty">${esc(errText(e))}</div>`; return; }
+  catch (e) { side.innerHTML = ctl + `<div class="empty">${esc(errText(e))}</div>`; return bind(); }
   if (tab !== "top") return;
-  let list = storePosts(rows).filter(p => isLive(p) && !(p.uid && blockedByMe(p.uid)) && (mapType === "wild" || isVerifiedPost(p)));
-  list.sort((x, y) => score(y) - score(x) || y.nViews - x.nViews || tOf(y) - tOf(x));
-  list = list.slice(0, 25);
+  let list = storePosts(rows).filter(p => Date.now() - tOf(p) < topHours * H && !(p.uid && blockedByMe(p.uid)) && (mapType === "wild" || isVerifiedPost(p) || p.badge));
+  if (local) list = list.filter(p => km(p, home) <= home.radius_km);
+  const officials = list.filter(p => p.badge).sort((x, y) => tOf(y) - tOf(x)).slice(0, 3), offIds = new Set(officials.map(p => p.id));
+  const ranked = list.filter(p => !offIds.has(p.id)).sort((x, y) => score(y) - score(x) || y.nViews - x.nViews || tOf(y) - tOf(x)).slice(0, 25);
   const medal = i => ["🥇", "🥈", "🥉"][i] || `<b>${i + 1}.</b>`;
-  side.innerHTML = `<div class="note">🔥 <b>Top 24h</b>: die meistdiskutierten und meistbestätigten Posts der letzten 24 Stunden – ${mapType === "wild" ? "alle Posts (🤠 Wilder Westen)" : "nur verifizierte (✔)"}, ganz Deutschland. Tippen = zur Stelle auf der Karte springen.</div>
-    ${list.map((p, i) => `<div style="display:flex;gap:8px;align-items:flex-start"><div style="width:30px;text-align:center;padding-top:12px;font-size:${i < 3 ? 20 : 13}px">${medal(i)}</div>
-      <div style="flex:1;min-width:0">${postCard(p)}</div></div>`).join("") || '<div class="empty">In den letzten 24 Stunden gab es noch keine Posts. Sei die erste Person! 🚀</div>'}`;
-  observeCards();
+  const where = local ? `im Umkreis von ${home.radius_km} km um ${esc(home.label)}` : "überall";
+  side.innerHTML = ctl + `<div class="note" style="margin-top:8px">🔥 Die meistdiskutierten Posts der ${topHours === 1 ? "letzten Stunde" : `letzten ${topHours} Stunden`} ${where} – ${mapType === "wild" ? "alle Posts (🤠)" : "nur verifizierte (✔)"}. Tippen = zur Stelle springen.</div>
+    ${officials.length ? `<h4 style="margin:10px 4px 6px">📢 Offizielle Meldungen</h4>${officials.map(postCard).join("")}<h4 style="margin:10px 4px 6px">🔥 Am meisten diskutiert</h4>` : ""}
+    ${ranked.map((p, i) => `<div style="display:flex;gap:8px;align-items:flex-start"><div style="width:30px;text-align:center;padding-top:12px;font-size:${i < 3 ? 20 : 13}px">${medal(i)}</div>
+      <div style="flex:1;min-width:0">${postCard(p)}</div></div>`).join("") || (officials.length ? "" : `<div class="empty">In diesem Zeitraum gab es ${local ? "in deinem Umkreis " : ""}noch keine Posts. Sei die erste Person! 🚀</div>`)}`;
+  bind(); observeCards();
 }
 
 /* ======================= Abos ======================= */
@@ -839,6 +865,7 @@ function profileHtml(id, own) {
   return `<div class="cover" style="background:${u.coverImg ? `url('${esc(u.coverImg)}') center/cover` : (u.cover || COVERS[0])}"></div>
     <div class="phead"><div class="avatar big">${avInner(u)}</div><div class="grow">
       <div style="font-size:19px;font-weight:700">${esc(u.name)} ${u.verified ? '<span class="vb">✔ Verifiziert</span>' : '<span class="tag">nicht verifiziert</span>'}</div>
+      ${u.badge ? `<div><span class="tag off">🏛 ${esc(u.badgeTitle || "Offizielles Konto")}</span></div>` : ""}
       <div class="meta">Dabei seit ${u.joined ? new Date(u.joined).getFullYear() : "–"} · ${lv.icon} ${lv.name}${u.minor && own ? ' · <span class="tag priv">🛡 Jugendschutz aktiv</span>' : ""}</div></div></div>
     ${u.bio ? `<p style="margin:10px 0 0">${esc(u.bio)}</p>` : ""}
     ${links.length ? `<div class="links">${links.map(([k, v]) => `<a href="${esc(v)}" target="_blank" rel="noopener noreferrer">${LINK_KINDS[k][0]} ${LINK_KINDS[k][1]}</a>`).join("")}</div>` : ""}
@@ -862,6 +889,7 @@ function ownActions(u) {
   const totalViews = (S.precent[u.id] || []).reduce((s, x) => s + (S.byId[x]?.nViews || 0), 0);
   return `${u.verified ? "" : `<div class="note warn">Du bist noch nicht verifiziert. Deine Meldungen erscheinen nur im 🤠 Wilden Westen und du kannst nicht abstimmen.
       <div class="row"><button class="primary" data-act="verify">Wie werde ich verifiziert?</button></div></div>`}
+    <div class="row"><button class="primary" data-act="place">📍 Mein Ort & 🔔 Benachrichtigungen</button></div>
     <div class="row"><button data-act="settings">⚙ Profil & Einstellungen</button><button data-act="drafts">📁 Entwürfe</button><button data-act="share">🔗 Profil-Link</button><button data-act="logout">Abmelden</button></div>
     <h4>📊 Creator-Bereich</h4>
     <div class="kpis">
@@ -883,6 +911,7 @@ function bindProfile(root, id) {
     if (a === "login") return openLogin();
     if (a === "verify") return openVerify();
     if (a === "settings") return openSettings();
+    if (a === "place") return openPlaceSettings();
     if (a === "drafts") return openDrafts();
     if (a === "share") { const link = location.href.split("#")[0] + "#u-" + id;
       try { await navigator.clipboard.writeText(link); toast("Profil-Link kopiert"); } catch { toast(link, 8000); } return; }
@@ -1032,11 +1061,14 @@ function openSettings() {
     <label class="chk"><input type="checkbox" id="stEmb" ${S.consent.yt || S.consent.x ? "checked" : ""}> <span>Eingebettete Inhalte von YouTube und X ohne Nachfrage laden</span></label>
     ${u.minor ? '<div class="note">🛡 Jugendschutz: Einige Einstellungen sind für Konten unter 18 fest eingestellt.</div>' : ""}
     <div class="row"><button class="primary grow" id="stSave">Speichern</button></div>
+    <h4>🏛 Offizielles Konto</h4>
+    <div class="row"><button id="stOfficial">Für Bürgermeister, Behörden & Presse: Abzeichen beantragen</button></div>
     <h4>Sicherheit</h4>
     <div class="row"><input type="password" id="stNew" class="grow" placeholder="Neues Passwort"><button id="stPw">Passwort ändern</button></div>
     <h4>Meine Daten</h4>
     <div class="row"><button id="stExport">⬇ Meine Daten herunterladen</button><button class="redb" id="stDel">Konto löschen</button></div>`);
   let dm = s.dmFrom;
+  $("#stOfficial").onclick = openOfficialRequest;
   $$("#stDm button").forEach(b => b.onclick = () => { dm = b.dataset.v; $$("#stDm button").forEach(x => x.classList.toggle("on", x === b)); });
   $("#stAv").onchange = async e => { const f = e.target.files[0]; if (!f) return;
     try { avatarBlob = await imageBlob(f, 256, .8); avatarDel = false; $("#stAvPrev").innerHTML = `<img src="${URL.createObjectURL(avatarBlob)}" alt="">`; } catch { toast("Bild konnte nicht gelesen werden."); } };
@@ -1136,7 +1168,7 @@ async function openPost(id) {
   if (!p) return toast("Dieser Post ist nicht mehr verfügbar.");
   markView(p);
   renderPost(p);
-  try { S.comments[id] = await q(sb.from("comments").select("id,uid,text,created_at").eq("post_id", id).order("created_at").limit(500));
+  if (me()) try { S.comments[id] = await q(sb.from("comments").select("id,uid,text,created_at").eq("post_id", id).order("created_at").limit(500));
     p.nComments = S.comments[id].length; if ($("#m1").classList.contains("show") && $("#m1s").dataset.post === id) renderPost(p); } catch {}
 }
 function renderPost(p) {
@@ -1148,7 +1180,7 @@ function renderPost(p) {
       ${ev ? '<span class="tag ev">📅 Veranstaltung</span>' : p.gps ? '<span class="tag ok">📍 GPS vor Ort</span>' : '<span class="tag">📌 Ort manuell gesetzt</span>'}
       ${p.in_app ? '<span class="tag rec">📹 in Point aufgenommen</span>' : ""}
       ${p.anon ? '<span class="tag priv" title="Ort absichtlich ungenau">≈ Ort ungefähr (±600 m)</span>' : ""}
-      ${p.ad ? '<span class="tag adv">💼 Werbung</span>' : ""}<span title="Aufrufe">👁 ${fmtNum(p.nViews)} Aufrufe</span></div>
+      ${p.ad ? '<span class="tag adv">💼 Werbung</span>' : ""}${p.badge ? `<span class="tag off">🏛 ${esc(p.badge_title || "Offiziell")}</span>` : ""}<span title="Aufrufe">👁 ${fmtNum(p.nViews)} Aufrufe</span></div>
     ${late ? `<div class="loc" style="margin-top:6px">Aufgenommen ${fmtDate(p.recorded_at)} · geteilt ${fmtDate(p.created_at)}</div>` : ""}
     ${ev ? `<h3 style="margin:10px 0 2px">${esc(p.title)}</h3><div style="color:#b9a2ff;font-weight:600">📅 ${fmtEvent(p.event_at)} · ${until(p.event_at)}</div>` : ""}
     <p style="font-size:17px;margin:8px 0 2px;white-space:pre-wrap" id="ptext">${textHtml(p.text)}</p>
@@ -1164,12 +1196,14 @@ function renderPost(p) {
     </div>
     ${!ev ? (my ? `<p class="loc">Du hast ${my > 0 ? "bestätigt" : "widersprochen"}.</p>` : canVote ? `<p class="loc">Nur abstimmen, wenn du es selbst vor Ort siehst (höchstens ${CFG.CONFIRM_RADIUS_KM} km entfernt, nur verifizierte Konten).</p>`
       : own ? "" : '<p class="loc">Abstimmen ist nur in den ersten 24 Stunden nach dem Ereignis möglich.</p>') : ""}
-    <div class="row"><button id="share">📤 An Freunde</button><button id="copy">🔗 Link kopieren</button><span class="grow"></span>
+    <div class="row"><button class="primary" id="pshare">📤 Teilen</button><button id="share">👥 An Freunde</button><span class="grow"></span>
       ${own ? '<button class="redb" id="delPost">Löschen</button>' : '<button id="rep">⚑ Melden</button>'}</div>
-    <h4>${p.nComments} Kommentare</h4>
-    ${cs ? cs.filter(c => !blockedByMe(c.uid)).map(c => `<div class="comment"><div class="meta">${nameHtml(c.uid)}<span>${ago(c.created_at)}</span>
+    <h4>💬 ${p.nComments} Kommentare</h4>
+    ${!me() ? `<div class="note">🔒 Der Kommentarbereich ist nur für Mitglieder sichtbar. Mit einem kostenlosen Konto kannst du alle Kommentare lesen und mitdiskutieren.
+      <div class="row"><button class="primary" id="joinBtn">Kostenlos anmelden</button></div></div>` : `${cs ? cs.filter(c => !blockedByMe(c.uid)).map(c => `<div class="comment"><div class="meta">${nameHtml(c.uid)}<span>${ago(c.created_at)}</span>
       ${c.uid === S.me ? `<button class="link" data-delc="${c.id}">löschen</button>` : ""}<button class="tr" data-tr="c${c.id}">🌐 Übersetzen</button></div><div id="c${c.id}">${textHtml(c.text)}</div></div>`).join("") : '<div class="loc">Lädt …</div>'}
-    <div class="row"><input type="text" id="cText" class="grow" placeholder="Kommentieren …" maxlength="300"><button class="primary" id="cSend">Senden</button></div>`);
+    <div class="row"><input type="text" id="cText" class="grow" placeholder="Kommentieren …" maxlength="300"><button class="primary" id="cSend">Senden</button></div>`}`);
+  if ($("#joinBtn")) $("#joinBtn").onclick = () => openLogin("register");
   $("#m1s").dataset.post = id;
   $$("[data-tr]").forEach(b => b.onclick = () => {
     const key = b.dataset.tr, el = key === "post" ? $("#ptext") : $("#" + key);
@@ -1184,7 +1218,7 @@ function renderPost(p) {
     $("#cSend").disabled = true;
     try { await q(sb.from("comments").insert({post_id: id, text: t})); } catch (e) { toast(errText(e)); $("#cSend").disabled = false; return; }
     afterAction(); openPost(id); };
-  $("#cSend").onclick = send; $("#cText").onkeydown = e => { if (e.key === "Enter") send(); };
+  if ($("#cSend")) { $("#cSend").onclick = send; $("#cText").onkeydown = e => { if (e.key === "Enter") send(); }; }
   $$("[data-vote]").forEach(b => b.onclick = () => vote(p, +b.dataset.vote));
   $$("[data-delc]").forEach(b => b.onclick = async () => { try { await q(sb.from("comments").delete().eq("id", b.dataset.delc)); } catch (e) { toast(errText(e)); } openPost(id); });
   if ($("#goBtn")) $("#goBtn").onclick = async () => { if (!requireActive()) return;
@@ -1192,8 +1226,7 @@ function renderPost(p) {
       else { await q(sb.from("going").insert({post_id: id})); S.myGoing[id] = true; p.nGoing++; } } catch (e) { toast(errText(e)); }
     afterAction(); renderPost(p); };
   $("#share").onclick = () => sharePost(p);
-  $("#copy").onclick = async () => { const link = location.href.split("#")[0] + "#p-" + id;
-    try { await navigator.clipboard.writeText(link); toast("Link kopiert"); } catch { toast(link, 8000); } };
+  $("#pshare").onclick = () => shareOut(p);
   if ($("#rep")) $("#rep").onclick = () => openReport({type: "post", id});
   if ($("#delPost")) $("#delPost").onclick = async () => {
     try { await q(sb.from("posts").delete().eq("id", id));
@@ -1460,7 +1493,9 @@ const LEGAL = {
   help: `<h3>So funktioniert Point</h3>
     <p>🗺️ <b>Karte statt Hashtags:</b> Zoome dorthin, wo etwas passiert. Jede Blase ist ein Post. Je mehr Kommentare und Bestätigungen, desto größer. 👁 zeigt, wie viele Menschen ihn gesehen haben.</p>
     <p>✔ <b>Verifizierte Karte:</b> nur verifizierte Konten, die per GPS vor Ort gepostet haben.<br>🤠 <b>Wilder Westen:</b> alles – auch ungeprüft. Kritisch lesen!</p>
-    <p>🟢 <b>Grün</b> = von vielen vor Ort bestätigt. ⚪ <b>Grau</b> = umstritten. 🟣 <b>Lila</b> = Veranstaltung. <b>≈</b> mit gestricheltem Kreis = versteckt gepostet, der genaue Ort liegt irgendwo im Kreis.<br>🟡 <b>Gelber Ring</b> = Post von Freunden · 🔵 <b>blauer Ring</b> = von Leuten, denen du folgst.</p>
+    <p>🟢 <b>Grün</b> = von vielen vor Ort bestätigt. ⚪ <b>Grau</b> = umstritten. 🟣 <b>Lila</b> = Veranstaltung. <b>≈</b> mit gestricheltem Kreis = versteckt gepostet, der genaue Ort liegt irgendwo im Kreis.<br>🟡 <b>Gelber Ring</b> = Post von Freunden · 🔵 <b>blauer Ring</b> = von Leuten, denen du folgst · 🏛 <b>blau-gold</b> = offizielles Konto (z. B. Bürgermeister).</p>
+    <p>🌦 <b>Wetter & Warnungen</b> oben rechts auf der Karte (Deutscher Wetterdienst). 🎓 Hochschulen und ⭐ Sehenswürdigkeiten lassen sich über das Ebenen-Symbol ein- und ausblenden.</p>
+    <p>📍 <b>Mein Ort:</b> Leg im Profil deinen Ort fest – dann startet Point dort, „🔥 Top“ zeigt deinen Umkreis und du bekommst auf Wunsch Benachrichtigungen, wenn bei dir viel los ist.</p>
     <p>📹 <b>Aufnehmen:</b> Videos und Fotos direkt in Point aufnehmen – Ort und Uhrzeit werden festgehalten. Später teilen über 📁 Entwürfe.</p>
     <p>⏱ <b>Zeitleiste:</b> „Live“ = letzte 24 Stunden, Datum = Archiv, „Demnächst“ = kommende Veranstaltungen.</p>
     <p>⏳ <b>Abos:</b> Folgen gilt ${CFG.FOLLOW_DAYS} Tage. Unter „Folge ich → Meine Abos“ verlängerst du kostenlos.</p>
@@ -1507,6 +1542,205 @@ function route() {
 }
 window.addEventListener("hashchange", route);
 
+/* ======================= v6: Mein Ort, Start-Region, Wetter, Orte, Push, Offizielle, Teilen ======================= */
+const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent);
+const isStandalone = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+const LAENDER = [["Baden-Württemberg", 48.66, 9.35, 8], ["Bayern", 48.95, 11.4, 7], ["Berlin", 52.52, 13.40, 10], ["Brandenburg", 52.4, 13.0, 8],
+  ["Bremen", 53.08, 8.8, 11], ["Hamburg", 53.55, 10.0, 10], ["Hessen", 50.6, 9.0, 8], ["Mecklenburg-Vorpommern", 53.7, 12.5, 8],
+  ["Niedersachsen", 52.7, 9.2, 7], ["Nordrhein-Westfalen", 51.45, 7.6, 8], ["Rheinland-Pfalz", 49.95, 7.4, 8], ["Saarland", 49.4, 6.95, 9],
+  ["Sachsen", 51.05, 13.35, 8], ["Sachsen-Anhalt", 52.0, 11.7, 8], ["Schleswig-Holstein", 54.2, 9.8, 8], ["Thüringen", 50.9, 11.0, 8],
+  ["🇦🇹 Österreich", 47.6, 13.6, 7], ["🇨🇭 Schweiz", 46.8, 8.2, 8]];
+const radiusZoom = r => r <= 5 ? 13 : r <= 10 ? 12 : r <= 15 ? 11 : r <= 25 ? 10 : 9;
+function homeCenter() {
+  if (S.place) return {lat: S.place.lat, lng: S.place.lng, z: radiusZoom(S.place.radius_km), label: S.place.label || "Mein Ort", radius_km: S.place.radius_km};
+  const h = lsGet("point-home", null); return h ? {...h, radius_km: h.radius_km || 15} : null;
+}
+function applyHome() { const h = homeCenter(); if (h) map.setView([h.lat, h.lng], h.z || 11); return !!h; }
+function openHomeChooser() {
+  show("m2", `<button class="x" data-close>×</button><h3>📍 Wo bist du zu Hause?</h3>
+    <p class="loc">Point startet dann immer in deiner Region. Du kannst das jederzeit über 🏠 auf der Karte ändern.</p>
+    <div class="row"><button class="primary grow" id="hcGps">📍 Meinen Standort verwenden</button></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px">${LAENDER.map((l, i) => `<button data-land="${i}">${esc(l[0])}</button>`).join("")}</div>`);
+  const set = (h) => { lsSet("point-home", h); map.setView([h.lat, h.lng], h.z); closeModals(); toast(`Start-Region: ${h.label}`); };
+  $$("[data-land]").forEach(b => b.onclick = () => { const l = LAENDER[+b.dataset.land]; set({lat: l[1], lng: l[2], z: l[3], label: l[0].replace(/^\S+ /, ""), radius_km: {7: 150, 8: 100, 9: 60}[l[3]] || 25}); });
+  $("#hcGps").onclick = async () => { const p = await getPos(); if (!p) return toast("Standort nicht verfügbar – bitte ein Bundesland wählen.");
+    set({lat: +p.lat.toFixed(2), lng: +p.lng.toFixed(2), z: 11, label: "Meine Umgebung", radius_km: 15}); };
+}
+const HomeCtl = L.Control.extend({onAdd() {
+  const d = L.DomUtil.create("div", "leaflet-bar");
+  d.innerHTML = '<a href="#" role="button" title="Meine Region" id="homeBtn" style="font-size:16px;text-decoration:none">🏠</a><a href="#" role="button" title="Wo bin ich?" id="locBtn" style="font-size:16px;text-decoration:none">🎯</a>';
+  L.DomEvent.disableClickPropagation(d); return d;
+}});
+new HomeCtl({position: "topleft"}).addTo(map);
+let meDot = null;
+$("#homeBtn").onclick = e => { e.preventDefault(); if (!applyHome()) openHomeChooser(); else toast("🏠 Deine Region · Ändern: Profil → 📍 Mein Ort" + (me() ? "" : " oder unten „Region wählen“")); };
+$("#locBtn").onclick = async e => { e.preventDefault(); const p = await getPos(); if (!p) return toast("Standort nicht verfügbar.");
+  map.setView([p.lat, p.lng], 14); if (meDot) meDot.remove();
+  meDot = L.circleMarker([p.lat, p.lng], {radius: 7, color: "#fff", weight: 2, fillColor: "#4da3ff", fillOpacity: 1}).addTo(map).bindTooltip("Du bist hier"); };
+
+/* ---------- Mein Ort & Benachrichtigungen ---------- */
+async function loadPlace() { if (!S.me) { S.place = null; return; } try { S.place = (await q(sb.from("user_places").select("*").eq("uid", S.me)))[0] || null; } catch { S.place = null; } }
+const b64ToU8 = s => { const p = "=".repeat((4 - s.length % 4) % 4), b = atob((s + p).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(b, c => c.charCodeAt(0)); };
+async function enablePush() {
+  if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
+    toast(isIOS && !isStandalone() ? "Auf dem iPhone: Point zuerst über Teilen → „Zum Home-Bildschirm“ installieren und von dort öffnen. Dann klappen Benachrichtigungen." : "Dieser Browser unterstützt keine Benachrichtigungen.", 8000);
+    return false;
+  }
+  try {
+    if (await Notification.requestPermission() !== "granted") { toast("Benachrichtigungen wurden im Browser nicht erlaubt."); return false; }
+    const reg = await navigator.serviceWorker.ready, key = await q(sb.rpc("push_public_key"));
+    const sub = await reg.pushManager.getSubscription() || await reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: b64ToU8(key)});
+    const j = sub.toJSON();
+    await q(sb.from("push_subscriptions").upsert({endpoint: j.endpoint, p256dh: j.keys.p256dh, auth: j.keys.auth}, {onConflict: "endpoint"}));
+    return true;
+  } catch (e) { toast("Benachrichtigungen konnten nicht eingeschaltet werden: " + errText(e), 6000); return false; }
+}
+async function disablePush() {
+  try { const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription();
+    if (sub) { await sb.from("push_subscriptions").delete().eq("endpoint", sub.endpoint); await sub.unsubscribe(); } } catch {}
+}
+function openPlaceSettings() {
+  if (!requireLogin()) return;
+  const pl = S.place || {}; let pos = pl.lat != null ? {lat: pl.lat, lng: pl.lng} : null, rad = pl.radius_km || 15;
+  show("m2", `<button class="x" data-close>×</button><h3>📍 Mein Ort & 🔔 Benachrichtigungen</h3>
+    <p class="loc">Dein Ort wird nur auf etwa 1 km genau gespeichert und ist nur für dich sichtbar. Er legt fest, wo Point startet, was „🔥 Top → Mein Umkreis“ zeigt und wofür du Benachrichtigungen bekommst.</p>
+    <label class="f">Name (nur für dich)</label><input type="text" id="plLabel" maxlength="80" placeholder="z. B. Hofheim am Taunus" value="${esc(pl.label || "")}">
+    <div class="row"><button id="plGps">📍 Meinen Standort verwenden</button><button id="plMap">🗺 Kartenmitte verwenden</button></div>
+    <div class="loc" id="plPos">${pos ? "✔ Ort gespeichert" : "Noch kein Ort gewählt"}</div>
+    <label class="f">Umkreis</label>
+    <div class="seg" id="plRad">${[5, 10, 15, 25, 50].map(r => `<button data-r="${r}" class="${r === rad ? "on" : ""}">${r} km</button>`).join("")}</div>
+    <label class="chk"><input type="checkbox" id="plNotify" ${pl.notify ? "checked" : ""}> <span>🔔 <b>Benachrichtige mich</b>, wenn in meinem Umkreis gerade viel diskutiert wird oder ein offizielles Konto (z. B. die Bürgermeisterin) etwas meldet. Höchstens 5 am Tag.</span></label>
+    ${isIOS && !isStandalone() ? '<div class="note">📱 iPhone: Benachrichtigungen gehen nur, wenn Point installiert ist – in Safari auf Teilen → „Zum Home-Bildschirm“, dann Point von dort öffnen.</div>' : ""}
+    <div class="row"><button class="primary grow" id="plSave">Speichern</button></div>`);
+  $("#plGps").onclick = async () => { $("#plPos").textContent = "Standort wird ermittelt …"; const p = await getPos();
+    if (!p) return $("#plPos").textContent = "Standort nicht verfügbar – nutze die Kartenmitte."; pos = p; $("#plPos").textContent = "✔ Aktueller Standort übernommen (auf ~1 km gerundet)"; };
+  $("#plMap").onclick = () => { const c = map.getCenter(); pos = {lat: c.lat, lng: c.lng}; $("#plPos").textContent = "✔ Kartenmitte übernommen (auf ~1 km gerundet)"; };
+  $$("#plRad button").forEach(b => b.onclick = () => { rad = +b.dataset.r; $$("#plRad button").forEach(x => x.classList.toggle("on", x === b)); });
+  $("#plSave").onclick = async () => {
+    if (!pos) return toast("Bitte zuerst einen Ort wählen.");
+    let notify = $("#plNotify").checked; $("#plSave").disabled = true;
+    if (notify && !pl.notify) notify = await enablePush();
+    if (!notify && pl.notify) await disablePush();
+    try {
+      const label = $("#plLabel").value.trim() || "Mein Ort";
+      await q(sb.from("user_places").upsert({lat: pos.lat, lng: pos.lng, radius_km: rad, label, notify}, {onConflict: "uid"}));
+      await loadPlace(); lsSet("point-home", {lat: S.place.lat, lng: S.place.lng, z: radiusZoom(rad), label, radius_km: rad});
+      closeModals(); applyHome(); toast(notify ? `✔ Gespeichert – du wirst im Umkreis von ${rad} km benachrichtigt` : "✔ Ort gespeichert");
+    } catch (e) { toast(errText(e)); $("#plSave").disabled = false; }
+  };
+}
+function openOfficialRequest() {
+  if (!requireLogin()) return;
+  let role = "official";
+  show("m2", `<button class="x" data-close>×</button><h3>🏛 Offizielles Konto beantragen</h3>
+    <p class="loc">Für Bürgermeisterinnen und Bürgermeister, Gemeinden, Behörden, Polizei, Feuerwehr und Lokalredaktionen. Offizielle Konten bekommen ein 🏛-Abzeichen, eine eigene Blasenfarbe, stehen in „🔥 Top“ ganz oben und lösen Benachrichtigungen im Umkreis aus.</p>
+    <div class="seg" id="ofRole"><button data-r="official" class="on">Bürgermeister/Gemeinde</button><button data-r="authority">Behörde</button><button data-r="press">Presse</button></div>
+    <label class="f">Offizielle Bezeichnung</label><input type="text" id="ofTitle" maxlength="80" placeholder="z. B. Bürgermeister von Hofheim am Taunus">
+    <label class="f">Kontakt der Dienststelle zur Prüfung (Telefon oder dienstliche E-Mail)</label><input type="text" id="ofContact" maxlength="200">
+    <div class="row"><button class="primary grow" id="ofGo">Antrag senden</button></div>
+    <p class="loc" style="font-size:12px">Wir prüfen jeden Antrag persönlich bei der Dienststelle, bevor das Abzeichen freigeschaltet wird.</p>`);
+  $$("#ofRole button").forEach(b => b.onclick = () => { role = b.dataset.r; $$("#ofRole button").forEach(x => x.classList.toggle("on", x === b)); });
+  $("#ofGo").onclick = async () => {
+    const title = $("#ofTitle").value.trim(); if (title.length < 3) return toast("Bitte die offizielle Bezeichnung angeben.");
+    try { await q(sb.from("official_requests").insert({role, title, contact: $("#ofContact").value.trim() || null})); closeModals(); toast("Danke! Wir prüfen den Antrag und melden uns.", 5000); }
+    catch (e) { toast(errText(e)); }
+  };
+}
+
+/* ---------- Wetter & Unwetterwarnungen (Deutscher Wetterdienst über Bright Sky, kostenlos) ---------- */
+const WX_ICON = {"clear-day": "☀️", "clear-night": "🌙", "partly-cloudy-day": "⛅", "partly-cloudy-night": "☁️", cloudy: "☁️", fog: "🌫️", wind: "💨",
+  rain: "🌧️", sleet: "🌨️", snow: "❄️", hail: "🌨️", thunderstorm: "⛈️"};
+const WX_SEV = {minor: ["Wetterwarnung", "#f5c518"], moderate: ["Markante Wetterwarnung", "#ff9f1c"], severe: ["Unwetterwarnung", "#ff4d3d"], extreme: ["Extremes Unwetter", "#b46cff"]};
+const wxCache = {}; let wxT;
+const wxEl = document.createElement("div"); wxEl.id = "wx"; wxEl.className = "ov"; wxEl.style.display = "none"; $("#mapwrap").appendChild(wxEl);
+async function updateWeather() {
+  if (map.getZoom() < 7) { wxEl.style.display = "none"; return; }
+  const c = map.getCenter(), key = c.lat.toFixed(1) + "," + c.lng.toFixed(1);
+  let d = wxCache[key];
+  if (!d || Date.now() - d.t > 10 * 6e4) {
+    const qs = `lat=${c.lat.toFixed(3)}&lon=${c.lng.toFixed(3)}`;
+    try {
+      const [w, a] = await Promise.all([fetch(`https://api.brightsky.dev/current_weather?${qs}`).then(r => r.ok ? r.json() : null).catch(() => null),
+        fetch(`https://api.brightsky.dev/alerts?${qs}`).then(r => r.ok ? r.json() : null).catch(() => null)]);
+      d = wxCache[key] = {t: Date.now(), w, a};
+    } catch { wxEl.style.display = "none"; return; }
+  }
+  const w = d.w?.weather, src = d.w?.sources?.[0];
+  if (!w || w.temperature == null || (src && src.distance > 40000)) { wxEl.style.display = "none"; return; }
+  const alerts = d.a?.alerts || [], worst = alerts.reduce((m, x) => Math.max(m, ["minor", "moderate", "severe", "extreme"].indexOf(x.severity)), -1);
+  const place = d.a?.location?.name_short || src?.station_name || "";
+  wxEl.innerHTML = `${WX_ICON[w.icon] || "🌡️"} <b>${Math.round(w.temperature)} °C</b> <span class="loc">${esc(place)}</span>${alerts.length ? ` <span class="wxa" style="background:${WX_SEV[["minor", "moderate", "severe", "extreme"][worst]]?.[1] || "#f5c518"}">⚠ ${alerts.length}</span>` : ""}`;
+  wxEl.style.display = ""; wxEl.onclick = () => openWeather(d, place);
+}
+function openWeather(d, place) {
+  const w = d.w.weather, alerts = d.a?.alerts || [], t = s => s ? new Date(s).toLocaleString("de-DE", {weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit"}) : "";
+  show("m2", `<button class="x" data-close>×</button><h3>${WX_ICON[w.icon] || "🌡️"} Wetter ${esc(place)}</h3>
+    <div style="font-size:36px;font-weight:800">${w.temperature.toFixed(1).replace(".", ",")} °C</div>
+    <div class="kpis">
+      <div class="kpi"><b>${w.wind_speed_10 != null ? Math.round(w.wind_speed_10) + " km/h" : "–"}</b><span>Wind${w.wind_gust_speed_10 != null ? ` (Böen ${Math.round(w.wind_gust_speed_10)})` : ""}</span></div>
+      <div class="kpi"><b>${w.precipitation_60 != null ? w.precipitation_60.toString().replace(".", ",") + " mm" : "–"}</b><span>Regen letzte Stunde</span></div>
+      <div class="kpi"><b>${w.relative_humidity != null ? w.relative_humidity + " %" : "–"}</b><span>Luftfeuchte</span></div>
+      <div class="kpi"><b>${w.cloud_cover != null ? w.cloud_cover + " %" : "–"}</b><span>Bewölkung</span></div>
+    </div>
+    <h4>${alerts.length ? `⚠ ${alerts.length} amtliche Warnung${alerts.length > 1 ? "en" : ""}` : "✔ Keine amtlichen Wetterwarnungen"}</h4>
+    ${alerts.map(a => { const s = WX_SEV[a.severity] || ["Warnung", "#f5c518"];
+      return `<div class="card" style="cursor:default;border-left:4px solid ${s[1]}"><div class="meta"><b style="color:${s[1]}">${s[0]}</b><span>${t(a.onset || a.effective)} – ${t(a.expires)}</span></div>
+        <h5>${esc(a.headline_de || a.event_de)}</h5><p>${esc(a.description_de || "")}</p>${a.instruction_de ? `<p class="loc">${esc(a.instruction_de)}</p>` : ""}</div>`; }).join("")}
+    <p class="loc" style="font-size:11.5px">Messung von ${t(w.timestamp)}. Quelle: Deutscher Wetterdienst (DWD), abgerufen über Bright Sky.</p>`);
+}
+map.on("moveend", () => { clearTimeout(wxT); wxT = setTimeout(updateWeather, 700); });
+
+/* ---------- Hochschulen & Sehenswürdigkeiten (Wikidata, CC0) ---------- */
+const uniLayer = L.layerGroup().addTo(map), sightLayer = L.layerGroup().addTo(map);
+L.control.layers(bases, {"🎓 Hochschulen": uniLayer, "⭐ Sehenswürdigkeiten": sightLayer}, {position: "topleft"}).addTo(map);
+map.attributionControl.addAttribution("Orte: Wikidata · Wetter: DWD/Bright Sky");
+let PLACES = [];
+async function loadPlaces() {
+  const c = lsGet("point-places", null);
+  if (c && Date.now() - c.t < 7 * DAY && c.v === 1) PLACES = c.d;
+  else { try { PLACES = await q(sb.from("map_places").select("id,kind,name,lat,lng,rank").limit(5000)); lsSet("point-places", {t: Date.now(), v: 1, d: PLACES}); } catch { PLACES = []; } }
+  drawPlaces();
+}
+function placeMinZoom(p) {
+  if (p.kind === "sight") return p.rank >= 120 ? 3 : p.rank >= 60 ? 5 : 8;
+  return p.rank >= 60 ? 6 : p.rank >= 25 ? 8 : 10;
+}
+function drawPlaces() {
+  uniLayer.clearLayers(); sightLayer.clearLayers();
+  const z = map.getZoom(), b = map.getBounds().pad(.1); let n = 0;
+  for (const p of PLACES) {
+    if (n > 350 || z < placeMinZoom(p) || !b.contains([p.lat, p.lng])) continue; n++;
+    L.marker([p.lat, p.lng], {zIndexOffset: -1000, keyboard: false,
+      icon: L.divIcon({className: "pl-wrap", iconSize: [22, 22], html: `<div class="pl ${p.kind}">${p.kind === "uni" ? "🎓" : "⭐"}</div>`})})
+      .bindTooltip(esc(p.name), {direction: "top", offset: [0, -10]})
+      .on("click", () => map.flyTo([p.lat, p.lng], Math.max(map.getZoom(), 15)))
+      .addTo(p.kind === "uni" ? uniLayer : sightLayer);
+  }
+}
+map.on("moveend", drawPlaces);
+
+/* ---------- Teilen nach außen & aus anderen Apps ---------- */
+async function shareOut(p) {
+  const url = location.origin + "/p/" + p.id, text = (p.kind === "event" ? "📅 " + p.title : "📍 " + p.text).slice(0, 120);
+  if (navigator.share) { try { await navigator.share({title: "Point – Was passiert wo?", text, url}); return; } catch (e) { if (e.name === "AbortError") return; } }
+  try { await navigator.clipboard.writeText(url); toast("Link kopiert – jetzt z. B. bei WhatsApp einfügen"); } catch { toast(url, 8000); }
+}
+let pendingShare = null;
+if (location.pathname.startsWith("/share-target")) {
+  const sp = new URLSearchParams(location.search);
+  const all = [sp.get("url"), sp.get("text"), sp.get("title")].filter(Boolean).join(" ");
+  const link = sp.get("url") || (all.match(/https?:\/\/\S+/) || [""])[0];
+  pendingShare = {link, text: all.replace(link, "").trim()};
+  history.replaceState(null, "", "/");
+}
+function handlePendingShare() {
+  if (!pendingShare) return;
+  if (!me()) { toast("Melde dich an, um den geteilten Inhalt auf Point zu posten."); openLogin(); return; }
+  const s = pendingShare; pendingShare = null;
+  draft.link = s.link || ""; draft.text = s.text || ""; openNew("news");
+  toast("Geteilter Inhalt übernommen – wähle noch den Ort, an dem es passiert.", 5000);
+}
+
 /* ---------- Start ---------- */
 let rtChannel = null;
 function subscribeRealtime() {
@@ -1519,6 +1753,7 @@ function subscribeRealtime() {
     .on("postgres_changes", {event: "*", schema: "public", table: "friends"}, soon)
     .subscribe();
 }
+let booted = false;
 async function onSession(session) {
   const prev = S.me;
   S.me = session?.user?.id || null; S.email = session?.user?.email || null;
@@ -1527,6 +1762,9 @@ async function onSession(session) {
   S.pstats = {}; S.precent = {};
   await refresh(true);
   subscribeRealtime();
+  if (!booted) { booted = true; if (!location.hash.match(/^#[pu]-/)) applyHome(); updateWeather(); }
+  if (S.me && S.place && !prev && !location.hash) applyHome();
+  handlePendingShare();
   if (S.me && !prev) {
     toast(`Willkommen, ${user(S.me).name}!`);
     const n = subsAttention(); if (n) setTimeout(() => toast(`⏳ ${n} deiner Abos sind abgelaufen oder laufen bald ab – „Folge ich → Meine Abos“`, 6000), 3300);
@@ -1542,8 +1780,11 @@ if ("serviceWorker" in navigator && location.protocol === "https:") navigator.se
 setInterval(() => { if (!document.hidden) refresh(false); }, CFG.POLL_S * 1000);
 setInterval(() => { if (tl.mode === "live") render(true); }, 60e3);
 setTimeout(route, 1200);
+loadPlaces();
+$("#regionBtn").onclick = () => me() ? openPlaceSettings() : openHomeChooser();
 if (!S.seen) { S.seen = true; lsSet("point-seen", true); show("m2", `<button class="x" data-close>×</button><div class="legal">${LEGAL.help}</div>
-  <div class="row"><button class="primary grow" data-close>Los geht's</button></div>`); }
+  <div class="row"><button class="primary grow" id="goStart">Los geht's</button></div>`);
+  $("#goStart").onclick = () => { if (!homeCenter()) openHomeChooser(); else closeModals(); }; }
 </script>
 </body>
 </html>

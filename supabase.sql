@@ -599,3 +599,35 @@ revoke execute on function public.assign_handle() from public, anon, authenticat
 drop trigger if exists profiles_handle on public.profiles;
 create trigger profiles_handle before update of verified, first_name on public.profiles for each row execute function public.assign_handle();
 -- feed- und leaderboard-Ansicht zeigen coalesce(handle, name) (siehe Migration "verified_handles")
+
+-- =====================================================================
+-- v6: Kommentare nur für Mitglieder, Mein Ort, offizielle Konten, Push, Orte
+-- (live eingespielt am 08.11.2026; hier zur Dokumentation)
+-- =====================================================================
+alter policy "comments read" on public.comments to authenticated;
+
+create table if not exists public.user_places (            -- nur für die Person selbst lesbar, auf ~1 km gerundet
+  uid uuid primary key default auth.uid() references public.profiles(id) on delete cascade,
+  lat float8 not null, lng float8 not null, radius_km int not null default 15 check (radius_km between 1 and 200),
+  label text check (char_length(label) <= 80), notify boolean not null default false, updated_at timestamptz not null default now());
+-- Trigger round_place() rundet lat/lng auf 2 Nachkommastellen; Policy "places own" (alles nur eigene Zeile)
+
+alter table public.profiles add column if not exists badge text check (badge is null or badge in ('official', 'authority', 'press'));
+alter table public.profiles add column if not exists badge_title text;
+-- Abzeichen vergeben (nur Admin):
+--   update profiles set badge = 'official', badge_title = 'Bürgermeister von Hofheim am Taunus' where id = '…';
+-- Anträge: Tabelle official_requests (Nutzer dürfen nur einfügen)
+
+-- Push: push_subscriptions (nur eigene), notifications_sent (intern),
+--   private.app_config (vapid_public, vapid_private, cron_secret – Werte NICHT im Code),
+--   Funktionen push_config/push_candidates/mark_pushed/drop_push (nur service_role), push_public_key (öffentlich)
+-- Regeln für Benachrichtigungen: Post im Umkreis, nicht älter als 6 h, entweder offizielles Konto (2 h) oder
+--   ≥ 3 Kommentare/Abstimmungen in der letzten Stunde; jeder Post nur einmal; höchstens 5 pro Person und Tag.
+-- Edge Function "notify" (verify_jwt = false, geschützt per x-cron-secret), Zeitplan:
+--   select cron.schedule('point-notify', '*/5 * * * *', $$ select net.http_post(url := 'https://bhjrajfbdxfafvmxjvoq.supabase.co/functions/v1/notify',
+--     headers := jsonb_build_object('Content-Type','application/json','x-cron-secret',(select value from private.app_config where key='cron_secret')),
+--     body := '{}'::jsonb, timeout_milliseconds := 30000) $$);
+
+-- Orte (Hochschulen, Sehenswürdigkeiten) aus Wikidata (CC0): Tabelle places, Ansicht map_places (rank >= 0),
+--   Import über private.wd_import(sparql, kind) mit der http-Erweiterung.
+-- Feed-Ansicht liefert zusätzlich author_badge und author_badge_title.

@@ -1,0 +1,37 @@
+// Point: Vorschau-Seite für geteilte Posts (/p/<id>).
+// WhatsApp, X & Co. lesen die Vorschau (Titel, Text, Bild) – Menschen werden sofort zum Post auf der Karte weitergeleitet.
+const SUPABASE_URL = "https://bhjrajfbdxfafvmxjvoq.supabase.co";
+const SUPABASE_KEY = "sb_publishable_dwpR2Vh5OObhLsmSHTleRg_HRrvTNDO";   // öffentlicher Schlüssel
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const cut = (s, n) => (s = String(s || "").replace(/\s+/g, " ").trim()).length > n ? s.slice(0, n - 1) + "…" : s;
+
+export default async (request) => {
+  const url = new URL(request.url);
+  const id = url.pathname.split("/")[2] || "";
+  const target = /^[0-9a-f-]{36}$/i.test(id) ? `/#p-${id}` : "/";
+  let title = "Point – Was passiert wo?", desc = "Live-Nachrichten auf der Karte: sehen, was gerade wo passiert.", image = `${url.origin}/og.jpg`;
+  if (target !== "/") {
+    try {
+      const r = await fetch(`${SUPABASE_URL}/rest/v1/feed?id=eq.${id}&select=kind,title,text,author,media_url,media_type,created_at,recorded_at,event_at,author_badge_title`,
+        {headers: {apikey: SUPABASE_KEY}});
+      const p = (await r.json())[0];
+      if (p) {
+        const when = new Date(p.kind === "event" ? p.event_at : (p.recorded_at || p.created_at)).toLocaleString("de-DE", {timeZone: "Europe/Berlin", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit"});
+        title = p.kind === "event" ? `📅 ${cut(p.title, 70)}` : `📍 ${cut(p.text, 70)}`;
+        desc = `${p.kind === "event" ? cut(p.text, 120) + " · " : ""}${when} Uhr${p.author ? " · " + (p.author_badge_title || p.author) : ""} · auf Point ansehen und mitdiskutieren`;
+        if (p.media_type === "image" && p.media_url) image = p.media_url;
+      }
+    } catch (_) { /* Standard-Vorschau */ }
+  }
+  const html = `<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>${esc(title)}</title><meta name="description" content="${esc(desc)}">
+<meta property="og:type" content="article"><meta property="og:site_name" content="Point – Was passiert wo?">
+<meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}">
+<meta property="og:image" content="${esc(image)}"><meta property="og:url" content="${esc(url.href)}"><meta property="og:locale" content="de_DE">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${esc(title)}"><meta name="twitter:description" content="${esc(desc)}"><meta name="twitter:image" content="${esc(image)}">
+<meta http-equiv="refresh" content="0;url=${target}"></head>
+<body style="background:#0f1115;color:#e8eaf0;font-family:system-ui;padding:30px"><p>Weiter zu Point …</p><script>location.replace(${JSON.stringify(target)})</script></body></html>`;
+  return new Response(html, {headers: {"content-type": "text/html; charset=utf-8", "cache-control": "public, max-age=300"}});
+};
+
+export const config = {path: "/p/*"};
