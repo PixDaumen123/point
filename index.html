@@ -84,6 +84,11 @@
   .bubble.ev{background:radial-gradient(circle at 35% 30%,#a78bfa,#6d28d9);--tip:#6d28d9;border-radius:30%}
   .bubble.ev::after{display:none}
   .bubble.priv{border:2px dashed #fff8}
+  .bubble.fr{outline:3px solid #f5c518;outline-offset:2px}
+  .bubble.fol{outline:3px solid #4da3ff;outline-offset:2px}
+  .tr{background:none;border:none;color:var(--muted);padding:0;font-size:12px;min-height:0;cursor:pointer}
+  .tr:hover{color:var(--text)}
+  .trnote{font-size:11px;color:var(--muted);margin-top:2px}
   .bubble .approx{position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;background:#1f232c;border:1px solid #9fb3c8;
     font-size:11px;display:flex;align-items:center;justify-content:center;line-height:1}
   .approx-note{font-size:11px;color:#9fb3c8}
@@ -534,6 +539,7 @@ function bubbleIcon(p) {
   const op = tl.mode === "live" && !ev ? Math.max(.3, 1 - age / (CFG.LIVE_H * H) * .75) : .95;
   let cls = ev ? " ev" : contested(p) ? " bad" : confirmed(p) ? " ok" : "";
   if (p.anon) cls += " priv";
+  else if (S.me && p.uid && p.uid !== S.me) { if (areFriends(S.me, p.uid)) cls += " fr"; else if (isFollowing(S.me, p.uid)) cls += " fol"; }
   const fresh = tl.mode === "live" && !ev && age < 15 * 6e4 ? " fresh" : "";
   const approx = p.anon && !tiny ? '<span class="approx" title="Ungefährer Ort (versteckt gepostet)">≈</span>' : "";
   const label = tiny ? (ev ? "📅" : "") : ev ? `📅<small>${p.nGoing} gehen hin</small>`
@@ -1095,6 +1101,35 @@ function adClick(id) {
   if (a.url) window.open(a.url, "_blank", "noopener");
 }
 
+/* ======================= Übersetzen ======================= */
+// 1. Wahl: Übersetzer, der direkt im Browser läuft (Chrome, kostenlos, nichts verlässt das Gerät).
+// 2. Wahl: Google Übersetzer in neuem Tab.
+const TARGET_LANG = (navigator.language || "de").slice(0, 2);
+const trCache = {};
+async function translateText(text) {
+  if (!("Translator" in self)) return null;
+  try {
+    let src = null;
+    if ("LanguageDetector" in self) { const d = await LanguageDetector.create(); src = (await d.detect(text))[0]?.detectedLanguage; }
+    if (!src || src === "und") return null;
+    if (src === TARGET_LANG) return {same: true};
+    const key = src + ">" + TARGET_LANG;
+    trCache[key] ||= Translator.create({sourceLanguage: src, targetLanguage: TARGET_LANG});
+    return {text: await (await trCache[key]).translate(text), src};
+  } catch { return null; }
+}
+async function translateInto(el, orig, btn) {
+  if (btn.dataset.done) { el.innerHTML = textHtml(orig); btn.textContent = "🌐 Übersetzen"; delete btn.dataset.done; return; }
+  btn.textContent = "🌐 Übersetze …";
+  const r = await translateText(orig);
+  if (r?.same) { btn.textContent = "🌐 Ist schon auf Deutsch"; return; }
+  if (!r) { btn.textContent = "🌐 Übersetzen";
+    window.open(`https://translate.google.com/?sl=auto&tl=${TARGET_LANG}&op=translate&text=${encodeURIComponent(orig)}`, "_blank", "noopener"); return; }
+  const names = new Intl.DisplayNames(["de"], {type: "language"});
+  el.innerHTML = textHtml(r.text) + `<div class="trnote">Automatisch übersetzt aus: ${esc(names.of(r.src) || r.src)}</div>`;
+  btn.textContent = "🌐 Original anzeigen"; btn.dataset.done = "1";
+}
+
 /* ======================= Post-Detail ======================= */
 async function openPost(id) {
   let p = S.byId[id]; if (!p) { try { p = await fetchPost(id); } catch {} }
@@ -1116,7 +1151,8 @@ function renderPost(p) {
       ${p.ad ? '<span class="tag adv">💼 Werbung</span>' : ""}<span title="Aufrufe">👁 ${fmtNum(p.nViews)} Aufrufe</span></div>
     ${late ? `<div class="loc" style="margin-top:6px">Aufgenommen ${fmtDate(p.recorded_at)} · geteilt ${fmtDate(p.created_at)}</div>` : ""}
     ${ev ? `<h3 style="margin:10px 0 2px">${esc(p.title)}</h3><div style="color:#b9a2ff;font-weight:600">📅 ${fmtEvent(p.event_at)} · ${until(p.event_at)}</div>` : ""}
-    <p style="font-size:17px;margin:8px 0;white-space:pre-wrap">${textHtml(p.text)}</p>
+    <p style="font-size:17px;margin:8px 0 2px;white-space:pre-wrap" id="ptext">${textHtml(p.text)}</p>
+    <button class="tr" data-tr="post">🌐 Übersetzen</button>
     ${mediaHtml(p, "media")}${embedHtml(li)}
     ${!ev && contested(p) ? '<div class="note warn">⚠ Viele Menschen vor Ort sagen: Das stimmt nicht. Bitte kritisch lesen und nicht ungeprüft weiterverbreiten.</div>' : ""}
     ${!ev && !isVerifiedPost(p) && !contested(p) ? '<div class="note warn">🤠 Ungeprüfte Quelle (Wilder Westen). Konto oder Ort sind nicht verifiziert.</div>' : ""}
@@ -1132,9 +1168,14 @@ function renderPost(p) {
       ${own ? '<button class="redb" id="delPost">Löschen</button>' : '<button id="rep">⚑ Melden</button>'}</div>
     <h4>${p.nComments} Kommentare</h4>
     ${cs ? cs.filter(c => !blockedByMe(c.uid)).map(c => `<div class="comment"><div class="meta">${nameHtml(c.uid)}<span>${ago(c.created_at)}</span>
-      ${c.uid === S.me ? `<button class="link" data-delc="${c.id}">löschen</button>` : ""}</div>${textHtml(c.text)}</div>`).join("") : '<div class="loc">Lädt …</div>'}
+      ${c.uid === S.me ? `<button class="link" data-delc="${c.id}">löschen</button>` : ""}<button class="tr" data-tr="c${c.id}">🌐 Übersetzen</button></div><div id="c${c.id}">${textHtml(c.text)}</div></div>`).join("") : '<div class="loc">Lädt …</div>'}
     <div class="row"><input type="text" id="cText" class="grow" placeholder="Kommentieren …" maxlength="300"><button class="primary" id="cSend">Senden</button></div>`);
   $("#m1s").dataset.post = id;
+  $$("[data-tr]").forEach(b => b.onclick = () => {
+    const key = b.dataset.tr, el = key === "post" ? $("#ptext") : $("#" + key);
+    const orig = key === "post" ? p.text : (cs || []).find(c => "c" + c.id === key)?.text;
+    if (el && orig) translateInto(el, orig, b);
+  });
   if (li && li.type !== "link") {
     if (S.consent[li.type]) loadEmbed(li);
     else $("#embLoad").onclick = () => { if ($("#embAlways").checked) { S.consent[li.type] = true; lsSet("point-consent", S.consent); } loadEmbed(li); };
@@ -1419,7 +1460,7 @@ const LEGAL = {
   help: `<h3>So funktioniert Point</h3>
     <p>🗺️ <b>Karte statt Hashtags:</b> Zoome dorthin, wo etwas passiert. Jede Blase ist ein Post. Je mehr Kommentare und Bestätigungen, desto größer. 👁 zeigt, wie viele Menschen ihn gesehen haben.</p>
     <p>✔ <b>Verifizierte Karte:</b> nur verifizierte Konten, die per GPS vor Ort gepostet haben.<br>🤠 <b>Wilder Westen:</b> alles – auch ungeprüft. Kritisch lesen!</p>
-    <p>🟢 <b>Grün</b> = von vielen vor Ort bestätigt. ⚪ <b>Grau</b> = umstritten. 🟣 <b>Lila</b> = Veranstaltung. <b>≈</b> mit gestricheltem Kreis = versteckt gepostet, der genaue Ort liegt irgendwo im Kreis.</p>
+    <p>🟢 <b>Grün</b> = von vielen vor Ort bestätigt. ⚪ <b>Grau</b> = umstritten. 🟣 <b>Lila</b> = Veranstaltung. <b>≈</b> mit gestricheltem Kreis = versteckt gepostet, der genaue Ort liegt irgendwo im Kreis.<br>🟡 <b>Gelber Ring</b> = Post von Freunden · 🔵 <b>blauer Ring</b> = von Leuten, denen du folgst.</p>
     <p>📹 <b>Aufnehmen:</b> Videos und Fotos direkt in Point aufnehmen – Ort und Uhrzeit werden festgehalten. Später teilen über 📁 Entwürfe.</p>
     <p>⏱ <b>Zeitleiste:</b> „Live“ = letzte 24 Stunden, Datum = Archiv, „Demnächst“ = kommende Veranstaltungen.</p>
     <p>⏳ <b>Abos:</b> Folgen gilt ${CFG.FOLLOW_DAYS} Tage. Unter „Folge ich → Meine Abos“ verlängerst du kostenlos.</p>
