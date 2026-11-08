@@ -723,3 +723,7 @@ end $$;
 revoke execute on function boost_post(uuid), activate_sponsor(), buy_ad(text,text,text,double precision,double precision,int,int) from public, anon;
 grant execute on function boost_post(uuid), activate_sponsor(), buy_ad(text,text,text,double precision,double precision,int,int) to authenticated;
 -- feed-View: boost_until ergänzt (siehe Live-Datenbank)
+
+-- v9: ⚠ Amtliche Warnungen (NINA) + Autobahn-Meldungen, Import alle 10 Min. per pg_cron
+-- Tabelle public.alerts (Lesen nur Einträge der letzten 30 Min.), Funktionen private.import_nina(), private.import_autobahn() – siehe Live-Datenbank
+-- select cron.schedule('point-alerts', '*/10 * * * *', $$select private.import_nina(); select private.import_autobahn();$$);
