@@ -28,8 +28,9 @@
   .hdr-r{margin-left:auto;display:flex;gap:8px;align-items:center}
   .me{font-size:13px;cursor:pointer;display:flex;gap:6px;align-items:center}
   .pts{font-size:12px;background:#2c2a1a;color:var(--yellow);border:1px solid #5a5020;border-radius:999px;padding:2px 8px}
-  .tabs{display:flex;border-bottom:1px solid var(--line)}
-  .tabs button{flex:1;border:none;border-radius:0;background:none;padding:10px 2px;color:var(--muted);border-bottom:2px solid transparent;font-size:12.5px}
+  .tabs{display:flex;border-bottom:1px solid var(--line);overflow-x:auto;scrollbar-width:none}
+  .tabs::-webkit-scrollbar{display:none}
+  .tabs button{flex:1 0 auto;border:none;border-radius:0;background:none;padding:10px 7px;white-space:nowrap;color:var(--muted);border-bottom:2px solid transparent;font-size:12.5px}
   .tabs button.on{color:var(--text);border-bottom-color:var(--accent);background:none}
   .bar{display:flex;gap:6px;padding:8px 12px;border-bottom:1px solid var(--line);align-items:center}
   .bar small{color:var(--muted);margin-right:auto;font-size:12px}
@@ -223,6 +224,7 @@
     </header>
     <div class="tabs">
       <button data-tab="feed" class="on">Feed</button>
+      <button data-tab="top" title="Die meistdiskutierten und meistbestätigten Posts der letzten 24 Stunden">🔥 Top 24h</button>
       <button data-tab="follow">Folge ich</button>
       <button data-tab="msgs">Nachrichten</button>
       <button data-tab="rank">Rangliste</button>
@@ -497,7 +499,7 @@ function drawApprox(vis) {
   vis.filter(p => p.anon && p.kind === "news").forEach(p => L.circle([p.lat, p.lng], {radius: CFG.PRIVACY_FUZZ_M, color: "#9fb3c8", weight: 1,
     dashArray: "4 6", fillColor: "#9fb3c8", fillOpacity: .07, interactive: false}).addTo(approxLayer));
 }
-map.on("zoomend", () => drawApprox(visiblePosts()));
+map.on("zoomend", () => render(true));
 let mapType = "verified", tl = {mode: "live", date: today(), win: 1}, sort = "new", tab = "feed", chatWith = null, followView = "posts", adRot = 0;
 
 function timeRange() {
@@ -516,22 +518,33 @@ function visiblePosts() {
     return t >= a && t < b;
   });
 }
+let sizeCtx = {max: 0, count: 1};
+function bubbleSize(p) {
+  const z = map.getZoom();
+  const zoomF = Math.min(1, Math.max(.3, (z - 3) / 11));                       // Europa ≈ 0,3 · Stadt ≈ 1
+  const n = sizeCtx.count, densF = n > 60 ? .55 : n > 25 ? .7 : n > 10 ? .85 : 1;  // viele Blasen → kleiner
+  const sc = Math.max(0, score(p));
+  const rel = sizeCtx.max > 0 ? Math.log2(1 + sc) / Math.log2(1 + sizeCtx.max) : 0;  // im Vergleich zu den anderen
+  return Math.max(12, Math.round((22 + 84 * rel) * zoomF * densF));
+}
 function bubbleIcon(p) {
   const n = p.nComments, ev = p.kind === "event";
-  const size = Math.min(130, Math.round(34 + 15 * Math.log2(1 + Math.max(0, score(p)))));
+  const size = bubbleSize(p), tiny = size < 26;
   const age = Date.now() - tOf(p);
   const op = tl.mode === "live" && !ev ? Math.max(.3, 1 - age / (CFG.LIVE_H * H) * .75) : .95;
   let cls = ev ? " ev" : contested(p) ? " bad" : confirmed(p) ? " ok" : "";
   if (p.anon) cls += " priv";
   const fresh = tl.mode === "live" && !ev && age < 15 * 6e4 ? " fresh" : "";
-  const approx = p.anon ? '<span class="approx" title="Ungefährer Ort (versteckt gepostet)">≈</span>' : "";
-  const label = ev ? `📅<small>${p.nGoing} gehen hin</small>`
+  const approx = p.anon && !tiny ? '<span class="approx" title="Ungefährer Ort (versteckt gepostet)">≈</span>' : "";
+  const label = tiny ? (ev ? "📅" : "") : ev ? `📅<small>${p.nGoing} gehen hin</small>`
     : contested(p) ? `${n}<small>⚠ umstritten</small>` : n ? `${n}<small>${p.c ? "✔ " + p.c : "💬"}</small>` : p.c ? `✔${p.c}` : p.in_app ? "📹" : "•";
   return L.divIcon({className: "bubble-wrap", iconSize: [size, size + 8], iconAnchor: [size / 2, ev ? size / 2 : size + 8],
-    html: `<div class="bubble${cls}${fresh}" style="width:${size}px;height:${size}px;opacity:${op};font-size:${Math.max(13, size / 4)}px">${label}${approx}</div>`});
+    html: `<div class="bubble${cls}${fresh}" style="width:${size}px;height:${size}px;opacity:${op};font-size:${tiny ? Math.max(8, size / 2) : Math.max(12, size / 4)}px">${label}${approx}</div>`});
 }
 function render(quiet) {
   const vis = visiblePosts(), alive = new Set();
+  const b = map.getBounds().pad(.2), inView = vis.filter(p => b.contains([p.lat, p.lng]));
+  sizeCtx = {max: inView.reduce((m, p) => Math.max(m, score(p)), 0), count: inView.length || 1};
   vis.forEach(p => {
     alive.add(p.id);
     const icon = bubbleIcon(p), z = score(p) * 10;
@@ -663,6 +676,8 @@ function renderSide() {
   } else if (tab === "msgs") {
     if (!me()) { tab = "feed"; return renderSide(); }
     chatWith ? renderChat(side) : renderInbox(side);
+  } else if (tab === "top") {
+    renderTop(side);
   } else if (tab === "rank") {
     renderRank(side);
   } else if (tab === "me") {
@@ -672,6 +687,24 @@ function renderSide() {
   }
 }
 function bindSeg(root) { root.querySelectorAll("[data-fv]").forEach(b => b.onclick = () => { followView = b.dataset.fv; renderSide(); }); }
+
+/* ======================= Top 24h ======================= */
+async function renderTop(side) {
+  side.innerHTML = '<div class="empty">Lädt …</div>';
+  const a = new Date(Date.now() - CFG.LIVE_H * H).toISOString();
+  let rows = [];
+  try { rows = await q(sb.from("feed").select("*").eq("kind", "news").or(`created_at.gte.${a},recorded_at.gte.${a}`).limit(1500)); }
+  catch (e) { side.innerHTML = `<div class="empty">${esc(errText(e))}</div>`; return; }
+  if (tab !== "top") return;
+  let list = storePosts(rows).filter(p => isLive(p) && !(p.uid && blockedByMe(p.uid)) && (mapType === "wild" || isVerifiedPost(p)));
+  list.sort((x, y) => score(y) - score(x) || y.nViews - x.nViews || tOf(y) - tOf(x));
+  list = list.slice(0, 25);
+  const medal = i => ["🥇", "🥈", "🥉"][i] || `<b>${i + 1}.</b>`;
+  side.innerHTML = `<div class="note">🔥 <b>Top 24h</b>: die meistdiskutierten und meistbestätigten Posts der letzten 24 Stunden – ${mapType === "wild" ? "alle Posts (🤠 Wilder Westen)" : "nur verifizierte (✔)"}, ganz Deutschland. Tippen = zur Stelle auf der Karte springen.</div>
+    ${list.map((p, i) => `<div style="display:flex;gap:8px;align-items:flex-start"><div style="width:30px;text-align:center;padding-top:12px;font-size:${i < 3 ? 20 : 13}px">${medal(i)}</div>
+      <div style="flex:1;min-width:0">${postCard(p)}</div></div>`).join("") || '<div class="empty">In den letzten 24 Stunden gab es noch keine Posts. Sei die erste Person! 🚀</div>'}`;
+  observeCards();
+}
 
 /* ======================= Abos ======================= */
 function subsHtml() {
