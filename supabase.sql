@@ -262,7 +262,7 @@ create index if not exists follows_b_idx on public.follows (b, expires_at);
 create or replace function public.follow_term() returns trigger language plpgsql as $$
 begin
   if tg_op = 'UPDATE' then new.a := old.a; new.b := old.b; new.created_at := old.created_at; end if;
-  new.expires_at := now() + interval '90 days';   -- Laufzeit legt immer der Server fest
+  new.expires_at := now() + interval '12 months';   -- Laufzeit legt immer der Server fest
   return new;
 end $$;
 drop trigger if exists follows_term on public.follows;

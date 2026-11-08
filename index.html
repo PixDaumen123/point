@@ -271,7 +271,7 @@
 const SUPABASE_URL = "https://bhjrajfbdxfafvmxjvoq.supabase.co";
 const SUPABASE_KEY = "sb_publishable_dwpR2Vh5OObhLsmSHTleRg_HRrvTNDO";   // öffentlicher Schlüssel – darf im Code stehen
 const CFG = {LIVE_H: 24, CONFIRM_RADIUS_KM: 2, GPS_MAX_ACCURACY_M: 150, POST_COOLDOWN_S: 60, PRIVACY_FUZZ_M: 600, REPEAT_RADIUS_M: 300,
-  MIN_AGE: 16, FOLLOW_DAYS: 90, FOLLOW_WARN_DAYS: 7, REC_MAX_S: 180, AD_EVERY: 5, VIEW_MS: 1000, POLL_S: 30};
+  MIN_AGE: 16, FOLLOW_DAYS: 365, FOLLOW_WARN_DAYS: 14, REC_MAX_S: 180, AD_EVERY: 5, VIEW_MS: 1000, POLL_S: 30};
 const PTS = {post: 5, event: 3, comment: 1, vote: 1, going: 1, confirmed: 2, disputed: -2, contested: -10, daily: 2, streak7: 10};
 const LEVELS = [[0, "Neuling", "🌱"], [50, "Reporter", "📰"], [200, "Augenzeuge", "👁"], [500, "Lokalheld", "🏅"], [1500, "Legende", "🏆"]];
 const REPORT_REASONS = ["Falschmeldung", "Verletzt Persönlichkeitsrechte (z. B. Gesichter von Opfern)", "Gewalt / verstörend ohne Warnung", "Hass oder Hetze", "Spam / Werbung ohne Kennzeichnung", "Gefährdet Kinder", "Sonstiges"];
@@ -746,7 +746,7 @@ function subsHtml() {
   const order = {expired: 0, soon: 1, active: 2};
   const list = mySubs().sort((a, b) => order[subState(a)] - order[subState(b)] || new Date(a.exp) - new Date(b.exp));
   const need = list.filter(f => subState(f) !== "active").length;
-  return `<div class="note">Ein Abo läuft nach ${CFG.FOLLOW_DAYS} Tagen ab. Verlängern ist kostenlos – so zählen nur echte, aktive Follower.</div>
+  return `<div class="note">Ein Abo läuft nach 12 Monaten ab. Verlängern ist kostenlos – so zählen nur echte, aktive Follower.</div>
     ${need ? `<div class="row"><button class="primary" id="renewAll">↻ Alle ${need} verlängern</button></div>` : ""}
     ${list.map(f => { const st = subState(f), d = daysLeft(f);
       return `<div class="sub"><span class="grow">${nameHtml(f.b)}</span>
@@ -759,15 +759,15 @@ function bindSubs(root) {
   root.querySelectorAll("[data-unsub]").forEach(b => b.onclick = () => unfollow(b.dataset.unsub));
   const all = root.querySelector("#renewAll");
   if (all) all.onclick = async () => { const ids = mySubs().filter(f => subState(f) !== "active").map(f => f.b);
-    try { await q(sb.from("follows").update({expires_at: new Date().toISOString()}).eq("a", S.me).in("b", ids)); toast(`${ids.length} Abos um ${CFG.FOLLOW_DAYS} Tage verlängert`); }
+    try { await q(sb.from("follows").update({expires_at: new Date().toISOString()}).eq("a", S.me).in("b", ids)); toast(`${ids.length} Abos um 12 Monate verlängert`); }
     catch (e) { toast(errText(e)); } await loadSocial(); render(); };
 }
 async function followOrRenew(id) {
   if (!requireLogin()) return;
   const f = followRec(S.me, id);
   try {
-    if (f) { await q(sb.from("follows").update({expires_at: new Date().toISOString()}).eq("a", S.me).eq("b", id)); toast(`Abo bei ${user(id).name} um ${CFG.FOLLOW_DAYS} Tage verlängert`); }
-    else { await q(sb.from("follows").insert({b: id})); toast(`Du folgst jetzt ${user(id).name} – Abo läuft ${CFG.FOLLOW_DAYS} Tage`); }
+    if (f) { await q(sb.from("follows").update({expires_at: new Date().toISOString()}).eq("a", S.me).eq("b", id)); toast(`Abo bei ${user(id).name} um 12 Monate verlängert`); }
+    else { await q(sb.from("follows").insert({b: id})); toast(`Du folgst jetzt ${user(id).name} – Abo läuft 12 Monate`); }
   } catch (e) { return toast(errText(e)); }
   await loadSocial(); reopen(id);
 }
@@ -1506,7 +1506,7 @@ const LEGAL = {
     <p>📍 <b>Mein Ort:</b> Leg im Profil deinen Ort fest – dann startet Point dort, „🔥 Top“ zeigt deinen Umkreis und du bekommst auf Wunsch Benachrichtigungen, wenn bei dir viel los ist.</p>
     <p>📹 <b>Aufnehmen:</b> Videos und Fotos direkt in Point aufnehmen – Ort und Uhrzeit werden festgehalten. Später teilen über 📁 Entwürfe.</p>
     <p>⏱ <b>Zeitleiste:</b> „Live“ = letzte 24 Stunden, Datum = Archiv, „Demnächst“ = kommende Veranstaltungen.</p>
-    <p>⏳ <b>Abos:</b> Folgen gilt ${CFG.FOLLOW_DAYS} Tage. Unter „Folge ich → Meine Abos“ verlängerst du kostenlos.</p>
+    <p>⏳ <b>Abos:</b> Folgen gilt 12 Monate. Unter „Folge ich → Meine Abos“ verlängerst du kostenlos.</p>
     <p>🪙 <b>Points</b> sind die Währung von Point: Du verdienst sie mit zuverlässigen Berichten, Kommentaren und ehrlichem Abstimmen – und setzt sie ein, um Meldungen hervorzuheben 🚀, deine Werbefläche freizuschalten 💼 oder lokale Anzeigen zu schalten 📣. Tippe oben auf 🪙. Auszahlung in Euro ist geplant.</p>
     <p>🕶 <b>Versteckt posten:</b> Name unsichtbar, Ort ungefähr. Schützt dich vor Leuten, die dich aufspüren wollen.</p>
     <p class="loc">Bald: 🔴 Live gehen direkt vom Ort des Geschehens.</p>`,
