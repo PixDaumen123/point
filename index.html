@@ -88,6 +88,10 @@
   .tag.off{color:#9cc7ff;border-color:#2b4f8a}
   .offb{font-size:12px}
   #wx{top:62px;right:12px;padding:6px 10px;font-size:13px;cursor:pointer;display:flex;gap:6px;align-items:center}
+  #camBtn{top:104px;right:12px;padding:6px 11px;font-size:13px;color:var(--text);border-radius:12px}
+  #camBtn.on{border-color:#4da3ff;color:#9cc7ff}
+  .cam{width:26px;height:26px;border-radius:50%;background:#171a21e6;border:1.5px solid #4a5262;display:flex;align-items:center;justify-content:center;font-size:13px;box-shadow:0 2px 6px #0008}
+  .cam.yt{border-color:#ff4d3d}.cam.img{border-color:#4da3ff}
   #wx .wxa{color:#111;border-radius:999px;padding:1px 7px;font-weight:700;font-size:12px}
   .pl-wrap{background:none;border:none}
   .pl{width:22px;height:22px;border-radius:50%;background:#171a21d9;border:1px solid #4a5262;display:flex;align-items:center;justify-content:center;font-size:12px;box-shadow:0 2px 6px #0007}
@@ -163,6 +167,7 @@
     #mapType button{flex:1;padding:7px 6px;font-size:12.5px;white-space:nowrap}
     #search{top:58px;left:60px;right:12px;width:auto}
     #wx{top:104px;right:12px}
+    #camBtn{top:146px;right:12px}
     #timeline{left:8px;right:8px;bottom:8px;max-width:none;flex-wrap:nowrap;overflow-x:auto;padding:6px 8px}
     #timeline button,#timeline input,#timeline select{flex:none;padding:6px 8px}
     #tlLabel{display:none}
@@ -1494,7 +1499,7 @@ const LEGAL = {
     <p>🗺️ <b>Karte statt Hashtags:</b> Zoome dorthin, wo etwas passiert. Jede Blase ist ein Post. Je mehr Kommentare und Bestätigungen, desto größer. 👁 zeigt, wie viele Menschen ihn gesehen haben.</p>
     <p>✔ <b>Verifizierte Karte:</b> nur verifizierte Konten, die per GPS vor Ort gepostet haben.<br>🤠 <b>Wilder Westen:</b> alles – auch ungeprüft. Kritisch lesen!</p>
     <p>🟢 <b>Grün</b> = von vielen vor Ort bestätigt. ⚪ <b>Grau</b> = umstritten. 🟣 <b>Lila</b> = Veranstaltung. <b>≈</b> mit gestricheltem Kreis = versteckt gepostet, der genaue Ort liegt irgendwo im Kreis.<br>🟡 <b>Gelber Ring</b> = Post von Freunden · 🔵 <b>blauer Ring</b> = von Leuten, denen du folgst · 🏛 <b>blau-gold</b> = offizielles Konto (z. B. Bürgermeister).</p>
-    <p>🌦 <b>Wetter & Warnungen</b> oben rechts auf der Karte (Deutscher Wetterdienst). 🎓 Hochschulen und ⭐ Sehenswürdigkeiten lassen sich über das Ebenen-Symbol ein- und ausblenden.</p>
+    <p>🌦 <b>Wetter & Warnungen</b> oben rechts auf der Karte (Deutscher Wetterdienst). Darunter schaltest du 📷 <b>Livecams</b> ein und aus – Webcams und Livestreams, die irgendwo installiert sind.</p>
     <p>📍 <b>Mein Ort:</b> Leg im Profil deinen Ort fest – dann startet Point dort, „🔥 Top“ zeigt deinen Umkreis und du bekommst auf Wunsch Benachrichtigungen, wenn bei dir viel los ist.</p>
     <p>📹 <b>Aufnehmen:</b> Videos und Fotos direkt in Point aufnehmen – Ort und Uhrzeit werden festgehalten. Später teilen über 📁 Entwürfe.</p>
     <p>⏱ <b>Zeitleiste:</b> „Live“ = letzte 24 Stunden, Datum = Archiv, „Demnächst“ = kommende Veranstaltungen.</p>
@@ -1690,34 +1695,67 @@ function openWeather(d, place) {
 }
 map.on("moveend", () => { clearTimeout(wxT); wxT = setTimeout(updateWeather, 700); });
 
-/* ---------- Hochschulen & Sehenswürdigkeiten (Wikidata, CC0) ---------- */
-const uniLayer = L.layerGroup().addTo(map), sightLayer = L.layerGroup().addTo(map);
-L.control.layers(bases, {"🎓 Hochschulen": uniLayer, "⭐ Sehenswürdigkeiten": sightLayer}, {position: "topleft"}).addTo(map);
-map.attributionControl.addAttribution("Orte: Wikidata · Wetter: DWD/Bright Sky");
-let PLACES = [];
-async function loadPlaces() {
-  const c = lsGet("point-places", null);
-  if (c && Date.now() - c.t < 7 * DAY && c.v === 1) PLACES = c.d;
-  else { try { PLACES = await q(sb.from("map_places").select("id,kind,name,lat,lng,rank").limit(5000)); lsSet("point-places", {t: Date.now(), v: 1, d: PLACES}); } catch { PLACES = []; } }
-  drawPlaces();
+/* ---------- Livecams (Webcams aus Wikidata; YouTube-Livestreams, Kamerabilder, Webcam-Seiten) ---------- */
+L.control.layers(bases, null, {position: "topleft"}).addTo(map);
+map.attributionControl.addAttribution("Webcams: Wikidata · Wetter: DWD/Bright Sky");
+const camLayer = L.layerGroup().addTo(map);
+const camBtn = document.createElement("button"); camBtn.id = "camBtn"; camBtn.className = "ov"; $("#mapwrap").appendChild(camBtn);
+let CAMS = null, camsOn = lsGet("point-cams", false), camTimer = null;
+const camKind = c => c.yt_id ? "yt" : /^https:\/\/.*\.(jpe?g|png)(\?|$)/i.test(c.url) ? "img" : "page";
+function renderCamBtn() { camBtn.innerHTML = camsOn ? "📷 Livecams <b>an</b>" : "📷 Livecams"; camBtn.classList.toggle("on", camsOn); }
+async function loadCams() {
+  if (CAMS) return CAMS;
+  const c = lsGet("point-cams-data", null);
+  if (c && Date.now() - c.t < DAY) return CAMS = c.d;
+  try { CAMS = await q(sb.from("webcams").select("id,name,lat,lng,url,kind,yt_id").limit(5000)); lsSet("point-cams-data", {t: Date.now(), d: CAMS}); }
+  catch { CAMS = []; }
+  return CAMS;
 }
-function placeMinZoom(p) {
-  if (p.kind === "sight") return p.rank >= 120 ? 3 : p.rank >= 60 ? 5 : 8;
-  return p.rank >= 60 ? 6 : p.rank >= 25 ? 8 : 10;
-}
-function drawPlaces() {
-  uniLayer.clearLayers(); sightLayer.clearLayers();
-  const z = map.getZoom(), b = map.getBounds().pad(.1); let n = 0;
-  for (const p of PLACES) {
-    if (n > 350 || z < placeMinZoom(p) || !b.contains([p.lat, p.lng])) continue; n++;
-    L.marker([p.lat, p.lng], {zIndexOffset: -1000, keyboard: false,
-      icon: L.divIcon({className: "pl-wrap", iconSize: [22, 22], html: `<div class="pl ${p.kind}">${p.kind === "uni" ? "🎓" : "⭐"}</div>`})})
-      .bindTooltip(esc(p.name), {direction: "top", offset: [0, -10]})
-      .on("click", () => map.flyTo([p.lat, p.lng], Math.max(map.getZoom(), 15)))
-      .addTo(p.kind === "uni" ? uniLayer : sightLayer);
+function drawCams() {
+  camLayer.clearLayers();
+  if (!camsOn || !CAMS) return 0;
+  const b = map.getBounds().pad(.1); let n = 0;
+  for (const c of CAMS) {
+    if (n >= 300 || !b.contains([c.lat, c.lng])) continue; n++;
+    const k = camKind(c);
+    L.marker([c.lat, c.lng], {zIndexOffset: -500, keyboard: false,
+      icon: L.divIcon({className: "pl-wrap", iconSize: [26, 26], html: `<div class="cam ${k}">📷</div>`})})
+      .bindTooltip(esc(c.name) + (k === "yt" ? " · ▶ Livestream" : k === "img" ? " · Live-Bild" : ""), {direction: "top", offset: [0, -12]})
+      .on("click", () => openCam(c)).addTo(camLayer);
   }
+  return n;
 }
-map.on("moveend", drawPlaces);
+camBtn.onclick = async () => {
+  camsOn = !camsOn; lsSet("point-cams", camsOn); renderCamBtn();
+  if (!camsOn) { camLayer.clearLayers(); return; }
+  await loadCams(); const n = drawCams();
+  toast(n ? `📷 ${n} Livecam${n === 1 ? "" : "s"} im Kartenausschnitt – antippen zum Ansehen` : "📷 Hier gibt es noch keine Livecams – zoom etwas heraus.", 4000);
+};
+map.on("moveend", () => { if (camsOn) drawCams(); });
+function openCam(c) {
+  const k = camKind(c);
+  const body = k === "yt" ? embedHtml({type: "yt", id: c.yt_id, url: c.url, host: "youtube.com"})
+    : k === "img" ? `<img class="media" id="camImg" src="${esc(c.url)}${c.url.includes("?") ? "&" : "?"}t=${Date.now()}" alt="Live-Bild ${esc(c.name)}" referrerpolicy="no-referrer">
+        <div class="loc" style="font-size:12px" id="camTs">Live-Bild · wird jede Minute aktualisiert</div>`
+    : `<div class="note">Diese Webcam zeigt ihr Bild auf der Seite des Betreibers.</div>`;
+  show("m2", `<button class="x" data-close>×</button><h3>📷 ${esc(c.name)}</h3>${body}
+    <div class="row"><a class="btn" href="${esc(c.url)}" target="_blank" rel="noopener noreferrer">${k === "page" ? "▶ Webcam öffnen ↗" : "Zur Quelle ↗"}</a>
+      <button id="camNear">📍 Posts in der Nähe</button></div>
+    <p class="loc" style="font-size:11.5px">Bild und Rechte liegen beim Betreiber der Webcam. Standort und Adresse stammen aus Wikidata.</p>`);
+  if (k === "yt" && $("#embLoad")) {
+    const li = {type: "yt", id: c.yt_id, url: c.url};
+    if (S.consent.yt) loadEmbed(li); else $("#embLoad").onclick = () => { if ($("#embAlways").checked) { S.consent.yt = true; lsSet("point-consent", S.consent); } loadEmbed(li); };
+  }
+  if (k === "img") {
+    $("#camImg").onerror = () => { const im = $("#camImg"); if (im) im.replaceWith(Object.assign(document.createElement("div"), {className: "note", textContent: "Das Live-Bild ist gerade nicht erreichbar. Öffne die Quelle direkt."})); };
+    clearInterval(camTimer);
+    camTimer = setInterval(() => { const im = $("#camImg"); if (!im || !$("#m2").classList.contains("show")) return clearInterval(camTimer);
+      im.src = c.url + (c.url.includes("?") ? "&" : "?") + "t=" + Date.now(); }, 60e3);
+  }
+  $("#camNear").onclick = () => { closeModals(); map.flyTo([c.lat, c.lng], 14); };
+}
+renderCamBtn();
+if (camsOn) loadCams().then(drawCams);
 
 /* ---------- Teilen nach außen & aus anderen Apps ---------- */
 async function shareOut(p) {
@@ -1780,7 +1818,6 @@ if ("serviceWorker" in navigator && location.protocol === "https:") navigator.se
 setInterval(() => { if (!document.hidden) refresh(false); }, CFG.POLL_S * 1000);
 setInterval(() => { if (tl.mode === "live") render(true); }, 60e3);
 setTimeout(route, 1200);
-loadPlaces();
 $("#regionBtn").onclick = () => me() ? openPlaceSettings() : openHomeChooser();
 if (!S.seen) { S.seen = true; lsSet("point-seen", true); show("m2", `<button class="x" data-close>×</button><div class="legal">${LEGAL.help}</div>
   <div class="row"><button class="primary grow" id="goStart">Los geht's</button></div>`);

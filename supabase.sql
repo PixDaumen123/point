@@ -631,3 +631,9 @@ alter table public.profiles add column if not exists badge_title text;
 -- Orte (Hochschulen, Sehenswürdigkeiten) aus Wikidata (CC0): Tabelle places, Ansicht map_places (rank >= 0),
 --   Import über private.wd_import(sparql, kind) mit der http-Erweiterung.
 -- Feed-Ansicht liefert zusätzlich author_badge und author_badge_title.
+
+-- =====================================================================
+-- v7: Livecams statt Hochschulen/Sehenswürdigkeiten
+-- Tabelle webcams (öffentlich lesbar): aus Wikidata (Eigenschaft P4238 „Webcam-URL“), Import über private.import_webcams()
+-- Hochschulen/Sehenswürdigkeiten (places) werden in der Webseite nicht mehr angezeigt.
+-- =====================================================================
