@@ -4,6 +4,8 @@
 - `index.html` – **Live-Version**, verbunden mit Supabase (echte Konten, echte Daten).
 - `demo.html` – Demo-Version mit Beispieldaten, läuft komplett im Browser.
 - `supabase.sql` – Datenbank-Bauplan (ist im Supabase-Projekt eingespielt).
+- `datenschutz.html` – Datenschutzerklärung (eigene Seite, wird auch in Point angezeigt).
+- `owner.js` – Name, Anschrift, E-Mail des Betreibers: **hier ausfüllen**, erscheint in Impressum, AGB und Datenschutzerklärung.
 
 ## Demo ausprobieren
 `demo.html` öffnen (am besten in Chrome).
@@ -13,6 +15,7 @@ Zurücksetzen: Profil → ⚙ Profil & Einstellungen → „Demo komplett zurüc
 ## Was drin ist
 | Bereich | Funktionen |
 |---|---|
+| **Neu (v10)** | 🏘🗺🇩🇪🌍 vier Ebenen mit Sammelblasen · 🔥 Heatmap · 🕓 Zeitregler · 🚓 Pressemitteilungen von Polizei/Feuerwehr (24 h) · ❓ Fragen an Leute vor Ort · 💬 Ecken und 🔴 Live-Ticker · 💛 Danke-Stimmen · 📍 Orten folgen · 📰 „Heute in …“ · 👁 Augenzeugen-Kennzeichen · 📰 Point-Journalisten · 🛠 Verwaltung · Suche nach Stichwort (nur letzte 24 h) |
 | Karte | Blasen wachsen mit Kommentaren/Bestätigungen; grün = bestätigt, grau = umstritten, lila = Veranstaltung, gestrichelt = versteckt; Dunkel/Straße/Satellit; Ortssuche |
 | Zwei Karten | ✔ Verifiziert (verifiziertes Konto + echtes GPS) und 🤠 Wilder Westen (alles) |
 | Zeitleiste | Live 24 h, Archiv per Datum, 📅 Demnächst (Veranstaltungen) |
@@ -23,7 +26,7 @@ Zurücksetzen: Profil → ⚙ Profil & Einstellungen → „Demo komplett zurüc
 | **Werbung & Einnahmen (neu)** | Sponsor-Fläche im eigenen Profil (gekennzeichnet als „Anzeige“, mit Einblendungen/Klicks); lokale Anzeigen im Feed nach Umkreis; „Lokal werben“-Anfrageformular für Geschäfte; Häkchen „Enthält Werbung“ an Posts; Creator-Bereich mit Aufrufen, aktiven/abgelaufenen Followern, Sponsor-Klicks |
 | **Medien (neu)** | 📹 Video/Foto direkt in Point aufnehmen – Ort und Uhrzeit werden beim Start festgehalten; 📁 Entwürfe zum späteren Teilen (Ort bleibt fest, Post landet zur Aufnahmezeit in der Zeitleiste); Upload von Fotos/Videos; Links von YouTube und X werden eingebettet (erst nach Klick – Datenschutz) |
 | Konten | Registrieren (ab 16), E-Mail bestätigen, Anmelden, Passwort vergessen, Handy-Verifizierung, Datenexport, Konto löschen |
-| Sozial | Follower (Abos), Freunde, Teilen an Freunde, Privatnachrichten, Blockieren |
+| Sozial | Follower (Abos), Freunde, Blockieren (Privatnachrichten vorerst abgeschaltet) |
 | Punkte | Posten, Bestätigungen, Kommentare, tägliche Besuche; Abzug bei Widerspruch; 5 Level; Rangliste |
 | Privatsphäre & Jugendschutz | versteckt posten (Ort ~600 m verschoben), Warnung bei wiederholtem Ort, Fotos ohne GPS-Metadaten; unter 16 kein Konto, 16–17 immer geschützt |
 | Sicherheit | Melden, Ausblenden ab 3 Meldungen, Spam-Schutz, verstörende Bilder verschwommen |

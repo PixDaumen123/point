@@ -12,12 +12,12 @@ export default async (request) => {
   let title = "Point – Was passiert wo?", desc = "Live-Nachrichten auf der Karte: sehen, was gerade wo passiert.", image = `${url.origin}/og.jpg`;
   if (target !== "/") {
     try {
-      const r = await fetch(`${SUPABASE_URL}/rest/v1/feed?id=eq.${id}&select=kind,title,text,author,media_url,media_type,created_at,recorded_at,event_at,author_badge_title`,
+      const r = await fetch(`${SUPABASE_URL}/rest/v1/feed?id=eq.${id}&select=kind,title,text,author,media_url,media_type,created_at,recorded_at,event_at,author_badge_title,question`,
         {headers: {apikey: SUPABASE_KEY}});
       const p = (await r.json())[0];
       if (p) {
         const when = new Date(p.kind === "event" ? p.event_at : (p.recorded_at || p.created_at)).toLocaleString("de-DE", {timeZone: "Europe/Berlin", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit"});
-        title = p.kind === "event" ? `📅 ${cut(p.title, 70)}` : `📍 ${cut(p.text, 70)}`;
+        title = p.kind === "event" ? `📅 ${cut(p.title, 70)}` : `${p.question ? "❓" : "📍"} ${cut(p.text, 70)}`;
         desc = `${p.kind === "event" ? cut(p.text, 120) + " · " : ""}${when} Uhr${p.author ? " · " + (p.author_badge_title || p.author) : ""} · auf Point ansehen und mitdiskutieren`;
         if (p.media_type === "image" && p.media_url) image = p.media_url;
       }

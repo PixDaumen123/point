@@ -727,3 +727,32 @@ grant execute on function boost_post(uuid), activate_sponsor(), buy_ad(text,text
 -- v9: ⚠ Amtliche Warnungen (NINA) + Autobahn-Meldungen, Import alle 10 Min. per pg_cron
 -- Tabelle public.alerts (Lesen nur Einträge der letzten 30 Min.), Funktionen private.import_nina(), private.import_autobahn() – siehe Live-Datenbank
 -- select cron.schedule('point-alerts', '*/10 * * * *', $$select private.import_nina(); select private.import_autobahn();$$);
+
+-- =====================================================================
+-- v10 (10.11.2026): Polizeimeldungen, Fragen, Ecken & Live-Ticker, Danke-Stimmen, Orte folgen,
+--      Tageszusammenfassung, Point-Journalisten, Verwaltung. Live eingespielt; hier zur Dokumentation.
+-- =====================================================================
+-- 🚓 Polizei/Feuerwehr/Zoll: private.import_police() liest alle 5 Min. https://www.presseportal.de/rss/polizei.rss2
+--    und legt Zeilen in alerts an (source = 'police', kind = police|fire|customs, origin = Dienststelle, severity = Gemeinde).
+--    Ortszuordnung über private.gazetteer (Gemeinden und Kreise aus Wikidata, private.import_gazetteer('Q262166','town') / ('Q106658','district')).
+--    Vermisstenmeldungen und Fahndungen werden nicht übernommen. Sichtbar 24 Std. (Policy "alerts read").
+--    select cron.schedule('point-police', '*/5 * * * *', 'select private.import_police()');
+--    OFFEN: Aufräumen nach 48 Std. (delete from alerts where source = 'police' and starts_at < now() - interval '48 hours') – braucht Bestätigung in Supabase.
+-- ❓ Fragen: posts.question (boolean). Trigger before_post: kein GPS/keine Aufnahme, höchstens 5 pro Tag; before_vote lehnt Abstimmen ab.
+--    before_post setzt außerdem boost_until zurück (Hervorheben nur über boost_post()).
+-- 💬 Ecken: Tabellen corners (kind topic|ticker), corner_posts, corner_writes, corner_requests; Ansicht corner_list.
+--    Schreiben: nur verifiziert, volljährig, alle 30 Min. je Ecke (Trigger before_corner_post). Lesen: alle.
+--    create_corner(...) nur für admin / offizielle Konten / Point-Journalisten; close_corner(id).
+--    🔴 Live-Ticker automatisch: private.auto_corners() (≥ 5 Meldungen von ≥ 3 Konten in 60 Min. im Umkreis von 1,5 km).
+--    select cron.schedule('point-corners', '*/5 * * * *', 'select private.auto_corners()');
+-- 💛 Danke-Stimmen: Tabelle thanks, give_thanks(post) (10 pro Monat, nur verifiziert, nicht für eigene Posts), my_thanks(), thanks_top();
+--    thanks_months (Creator-Topf und Spende je Monat – trägt der Betreiber ein).
+-- 📍 Orte folgen: place_follows (höchstens 10 je Konto). 📰 Tageszusammenfassung: digests_sent.
+--    push_candidates(): Umkreis + abonnierte Orte, Fragen im Umkreis von 3 km, „Heute in …“ um 19 Uhr; mark_pushed(uid, null) = Zusammenfassung.
+-- ✔ verify_requests (Vormerkung), 📰 journalist_requests, profiles.journalist / journalist_region / admin, official_requests.status.
+-- 🛠 Verwaltung (nur profiles.admin = true): admin_inbox(), admin_verify(uid, vorname, ok), admin_journalist(uid, ok, region),
+--    admin_official(id, ok), admin_corner_request(id, ok), admin_hide('post'|'corner_post'|'corner', id).
+--    Verwaltungskonto freischalten (nur der Betreiber):  update profiles set admin = true where handle = 'Mesut1';
+-- ✉ Privatnachrichten abgeschaltet: alter policy "messages send" on messages with check (false);
+--    Wieder einschalten: alter policy "messages send" on messages with check ((sender = auth.uid()) and can_dm(sender, recipient));
+-- feed-Ansicht: zusätzlich question, thanks, author_journalist; verified_post gilt auch für Fragen verifizierter Konten.

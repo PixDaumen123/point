@@ -1,5 +1,5 @@
 // Point – Service Worker: installierbar, Push-Benachrichtigungen. Daten kommen immer frisch vom Server.
-const CACHE = "point-shell-v3";
+const CACHE = "point-shell-v4";
 self.addEventListener("install", e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(["/", "/icon.svg", "/manifest.webmanifest"]))); });
 self.addEventListener("activate", e => e.waitUntil((async () => {
   for (const k of await caches.keys()) if (k !== CACHE) await caches.delete(k);
