@@ -15,6 +15,7 @@ Zurücksetzen: Profil → ⚙ Profil & Einstellungen → „Demo komplett zurüc
 ## Was drin ist
 | Bereich | Funktionen |
 |---|---|
+| **Neu (v11)** | 📱 eigene Handy-Ansicht (Karte im Vollbild, Navigation unten) · „In der Nähe“ zuerst · Region im Konto gespeichert · 🎬 Clips mit wachsendem Radius je ❤ · 🏆 Ranglisten je Bundesland · 🙂 Avatar-Baukasten · Posten mit nur zwei Knöpfen (🔴 Live, ⬆ Upload) · Karten-Einstellungen hinter „☰ Karte“ |
 | **Neu (v10)** | 🏘🗺🇩🇪🌍 vier Ebenen mit Sammelblasen · 🔥 Heatmap · 🕓 Zeitregler · 🚓 Pressemitteilungen von Polizei/Feuerwehr (24 h) · ❓ Fragen an Leute vor Ort · 💬 Ecken und 🔴 Live-Ticker · 💛 Danke-Stimmen · 📍 Orten folgen · 📰 „Heute in …“ · 👁 Augenzeugen-Kennzeichen · 📰 Point-Journalisten · 🛠 Verwaltung · Suche nach Stichwort (nur letzte 24 h) |
 | Karte | Blasen wachsen mit Kommentaren/Bestätigungen; grün = bestätigt, grau = umstritten, lila = Veranstaltung, gestrichelt = versteckt; Dunkel/Straße/Satellit; Ortssuche |
 | Zwei Karten | ✔ Verifiziert (verifiziertes Konto + echtes GPS) und 🤠 Wilder Westen (alles) |

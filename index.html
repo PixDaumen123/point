@@ -239,7 +239,71 @@
   .tick::before{content:"";position:absolute;left:-6px;top:6px;width:10px;height:10px;border-radius:50%;background:var(--accent)}
   .tick.c::before{background:#f59e0b}
   .adm{border:1px solid var(--line);border-radius:10px;padding:9px 10px;margin-top:8px;background:var(--panel2)}
+  /* ---- v11: aufgeräumte Karte, Handy-Ansicht, Clips, Avatare ---- */
+  .av svg,.avatar svg{display:block}
+  .tabs button.sub{display:none}.tabs button.sub.on{display:block}
+  .leaflet-control-layers{display:none}
+  #ctlBtn{top:62px;right:12px;padding:8px 12px;font-weight:600;color:var(--text)}
+  #wx{right:112px}
+  #ctl{display:none;top:106px;right:12px;width:min(350px,calc(100% - 24px));padding:12px 14px 14px;z-index:1200;max-height:calc(100% - 80px);overflow:auto}
+  #ctl.open{display:block}
+  #ctl h5{margin:12px 0 6px;font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}#ctl h5:first-child{margin-top:0}
+  #ctl .ov{position:static!important;transform:none!important;border:none;box-shadow:none;background:none;padding:0;max-width:none;width:auto}
+  #ctl #timeline{display:flex;flex-wrap:wrap!important;overflow:visible!important;gap:6px}#ctl #tlLabel{display:block!important}
+  #ctl #lvl{display:flex!important;flex-wrap:wrap;gap:6px}
+  #ctl #lvl button,#ctl #ctlShow button{background:var(--panel2);border:1px solid var(--line);padding:7px 10px;font-size:13px;border-radius:8px;color:var(--text);box-shadow:none}
+  #ctl #lvl button.on,#ctl #ctlShow button.on{background:#2c3340;border-color:#6b7690}
+  #modeChip{left:12px;bottom:20px;padding:8px 12px;display:none;color:var(--yellow);font-weight:600}
+  #tsl{bottom:20px!important}
+  .big2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+  .big2 button,.big2 .btn{display:flex;flex-direction:column;align-items:center;gap:2px;padding:14px 8px;font-size:24px;border-radius:14px;text-align:center}
+  .big2 b{font-size:15px}.big2 small{font-size:11.5px;color:var(--muted)}
+  .big2 .only{grid-column:1/-1}
+  details.more{margin-top:12px}details.more summary{cursor:pointer;color:var(--muted);font-size:13px}
+  .locline{display:flex;gap:8px;align-items:center;margin-top:12px;font-size:13px;color:var(--muted)}
+  #side.clipmode{padding:0;overflow:hidden}
+  .clips{height:100%;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none;background:#000}.clips::-webkit-scrollbar{display:none}
+  .clip{height:100%;scroll-snap-align:start;scroll-snap-stop:always;position:relative;background:#000;overflow:hidden;cursor:pointer}
+  .clip video{width:100%;height:100%;object-fit:contain;display:block}
+  .clip .cinfo{position:absolute;left:0;right:64px;bottom:0;padding:40px 12px 12px;background:linear-gradient(transparent,#000c 45%);pointer-events:none}
+  .clip .cinfo .who,.clip .cinfo a{pointer-events:auto}
+  .clip .cinfo p{margin:6px 0;font-size:15px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;white-space:pre-wrap}
+  .clip .cinfo .meta{color:#d5d9e2}
+  .clip .cside{position:absolute;right:6px;bottom:14px;display:flex;flex-direction:column;gap:10px}
+  .clip .cside button{background:#0008;border:none;border-radius:14px;width:52px;padding:8px 0;font-size:22px;display:flex;flex-direction:column;align-items:center;gap:1px;min-height:0}
+  .clip .cside small{font-size:10.5px;color:#fff}
+  .clip .cmute,.clip .cwarn{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:#000a;border-radius:999px;padding:5px 12px;font-size:12px;pointer-events:none;white-space:nowrap}
+  .clip .cwarn{top:50%;font-weight:600;background:#000c}
+  .reach{font-size:12px;color:#e8eaf0}.reach .prog{height:5px;margin-top:5px;background:#fff3}
+  .legalrow{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:16px}.legalrow button{background:none;border:none;color:var(--muted);padding:0;font-size:12.5px;min-height:0}
+  #nav{display:none}
   @media (max-width:820px){ #app{grid-template-columns:minmax(0,1fr)} #tsl{left:8px;right:8px;bottom:58px;width:auto} #lvlNote{top:108px;left:60px;transform:none;font-size:11.5px;padding:2px 9px} #fab.up{bottom:112px} }
+  @media (max-width:820px){
+    html,body{font-size:16px}
+    #app{display:block;height:100dvh}
+    #mapwrap,aside{position:fixed;left:0;right:0;top:0;bottom:calc(58px + env(safe-area-inset-bottom))}
+    aside{z-index:1500;display:none;border:none}
+    body.page aside{display:flex}
+    #nav{display:flex;position:fixed;left:0;right:0;bottom:0;height:calc(58px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:var(--panel);border-top:1px solid var(--line);z-index:1600}
+    #nav button{flex:1;border:none;background:none;border-radius:0;font-size:11px;color:var(--muted);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0;min-height:0}
+    #nav button span{font-size:21px;line-height:1.1;filter:grayscale(.6);opacity:.75}
+    #nav button.on{color:var(--text);font-weight:600}#nav button.on span{filter:none;opacity:1}
+    #nav .plus span{background:var(--accent);color:#fff;width:48px;height:48px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:27px;margin-top:-20px;box-shadow:0 4px 14px #0009;filter:none;opacity:1}
+    #fab,footer,#lvlNote,.leaflet-control-zoom{display:none!important}
+    .tabs button[data-tab=clips],.tabs button[data-tab=me]{display:none}
+    .tabs button{font-size:14.5px;padding:12px 10px}
+    header{padding:12px 14px}
+    #side{padding:10px}
+    .card{padding:13px 14px;border-radius:14px}.card p{font-size:16px}.card h5{font-size:16.5px}.meta{font-size:13px}
+    #mapType{top:10px;left:56px;right:62px}
+    #ctlBtn{top:10px;right:10px;padding:10px 13px;font-size:17px}#ctlBtn span{display:none}
+    #search{top:58px;left:56px;right:10px}
+    #wx{top:108px;right:10px!important}
+    #ctl{top:58px;right:8px;left:8px;width:auto}
+    #tsl{bottom:10px!important}#modeChip{left:8px;bottom:10px}
+    #toast{top:auto;bottom:calc(74px + env(safe-area-inset-bottom));font-size:14.5px}
+    .sheet{font-size:16px}
+  }
 </style>
 </head>
 <body>
@@ -267,7 +331,7 @@
     <div id="tsl" class="ov"><button id="tslPlay" title="Ablauf abspielen">▶</button><input type="range" id="tslR" min="0" max="48" value="48" step="1"><span id="tslLbl">jetzt</span></div>
     <div id="lvlNote"></div>
     <div id="hint">Tippe auf die Karte, um den Ort zu setzen</div>
-    <button id="fab" class="primary">＋ Vor Ort posten</button>
+    <button id="fab" class="primary">＋ Posten</button>
   </div>
   <aside>
     <header>
@@ -275,12 +339,13 @@
       <div class="hdr-r"><div class="me" id="meBtn"></div></div>
     </header>
     <div class="tabs">
-      <button data-tab="feed" class="on">Feed</button>
+      <button data-tab="feed" class="on">📍 In der Nähe</button>
       <button data-tab="top" title="Die meistdiskutierten Posts der letzten Stunden – überall oder in deinem Umkreis">🔥 Top</button>
+      <button data-tab="clips" title="Kurze Videos aus deiner Nähe">🎬 Clips</button>
       <button data-tab="corners" title="Ecken: Themen-Räume und Live-Ticker">💬 Ecken</button>
-      <button data-tab="follow">Folge ich</button>
-      <button data-tab="msgs">Freunde</button>
-      <button data-tab="rank">Rangliste</button>
+      <button data-tab="follow" class="sub">Folge ich</button>
+      <button data-tab="msgs" class="sub">Freunde</button>
+      <button data-tab="rank" class="sub">Rangliste</button>
       <button data-tab="me">Profil</button>
     </div>
     <div class="bar" id="sortBar">
@@ -378,17 +443,17 @@ const IDB = (() => {
 
 /* ======================= Zustand (Zwischenspeicher der Server-Daten) ======================= */
 const S = {me: null, email: null, users: {}, posts: [], byId: {}, follows: [], friends: [], msgs: [], blocks: [], plog: [], ads: [],
-  myVotes: {}, myGoing: {}, myPosts: new Set(), myThanks: new Set(), thanks: null, corners: [], placeFollows: [], comments: {}, pstats: {}, precent: {}, sponsorStats: null, myFollowStats: null,
+  myVotes: {}, myGoing: {}, myPosts: new Set(), myThanks: new Set(), myLikes: new Set(), thanks: null, corners: [], placeFollows: [], comments: {}, pstats: {}, precent: {}, sponsorStats: null, myFollowStats: null,
   device: lsGet("point-device", null), consent: lsGet("point-consent", {yt: false, x: false}), seen: lsGet("point-seen", false)};
 if (!S.device) { S.device = rid().replace(/-/g, ""); lsSet("point-device", S.device); }
 
-const mapUser = r => ({id: r.id, journalist: !!r.journalist, jRegion: r.journalist_region, admin: !!r.admin, badge: r.badge, badgeTitle: r.badge_title, name: r.handle || r.name, rawName: r.name, handle: r.handle, bio: r.bio || "", joined: r.joined, verified: r.verified, minor: r.minor, points: r.points || 0,
+const mapUser = r => ({id: r.id, state: r.state, avatarCfg: r.avatar_cfg, journalist: !!r.journalist, jRegion: r.journalist_region, admin: !!r.admin, badge: r.badge, badgeTitle: r.badge_title, name: r.handle || r.name, rawName: r.name, handle: r.handle, bio: r.bio || "", joined: r.joined, verified: r.verified, minor: r.minor, points: r.points || 0,
   avatar: r.avatar_url, cover: r.cover && !/^https:/.test(r.cover) ? r.cover : COVERS[0], coverImg: r.cover && /^https:/.test(r.cover) ? r.cover : null,
   links: r.links || {}, sponsor: r.sponsor, sponsorUntil: r.sponsor_until, settings: {privacy: r.privacy, dmFrom: r.dm_from, hideHistory: r.hide_history}});
 const mapPost = r => ({id: r.id, boost_until: r.boost_until, uid: r.uid || (S.myPosts.has(r.id) ? S.me : null), badge: r.author_badge, badge_title: r.author_badge_title, kind: r.kind, title: r.title, text: r.text, event_at: r.event_at,
   lat: r.lat, lng: r.lng, gps: r.gps, anon: r.anon, sensitive: r.sensitive, media_url: r.media_url, media_type: r.media_type, created_at: r.created_at,
   link: r.link_url || "", recorded_at: r.recorded_at, in_app: r.in_app, ad: r.is_ad, author_verified: r.author_verified, verified_post: r.verified_post,
-  question: !!r.question, journalist: !!r.author_journalist, nThanks: +r.thanks || 0,
+  question: !!r.question, journalist: !!r.author_journalist, nThanks: +r.thanks || 0, nLikes: +r.likes || 0,
   c: +r.confirms || 0, d: +r.disputes || 0, nComments: +r.comments || 0, nGoing: +r.going || 0, nViews: +r.views || 0});
 function storePosts(rows) { return rows.map(r => { const p = mapPost(r); S.byId[p.id] = p; return p; }); }
 
@@ -432,7 +497,7 @@ function canDM(to) {
 
 /* ======================= Laden ======================= */
 async function loadUsers() {
-  const rows = await q(sb.from("profiles").select("id,name,handle,bio,joined,verified,minor,points,avatar_url,cover,links,sponsor,sponsor_until,privacy,dm_from,hide_history,badge,badge_title,journalist,journalist_region,admin").limit(5000));
+  const rows = await q(sb.from("profiles").select("id,name,handle,bio,joined,verified,minor,points,avatar_url,cover,links,sponsor,sponsor_until,privacy,dm_from,hide_history,badge,badge_title,journalist,journalist_region,admin,state,avatar_cfg").limit(5000));
   S.users = {}; rows.forEach(r => S.users[r.id] = mapUser(r));
 }
 async function loadSocial() {
@@ -448,7 +513,8 @@ async function loadSocial() {
   S.blocks = bl.map(x => x.b);
 }
 async function loadMine() {
-  if (!S.me) { S.myVotes = {}; S.myGoing = {}; S.myPosts = new Set(); S.myThanks = new Set(); S.thanks = null; S.placeFollows = []; S.plog = []; S.place = null; return; }
+  if (!S.me) { S.myVotes = {}; S.myGoing = {}; S.myPosts = new Set(); S.myThanks = new Set(); S.myLikes = new Set(); S.thanks = null; S.placeFollows = []; S.plog = []; S.place = null; return; }
+  sb.from("post_likes").select("post_id").limit(5000).then(r => { S.myLikes = new Set((r.data || []).map(x => x.post_id)); });
   const [v, g, p, l, ss, fs, th, mt, pf] = await Promise.all([
     q(sb.from("votes").select("post_id,v")), q(sb.from("going").select("post_id").eq("uid", S.me)),
     q(sb.from("posts").select("id,created_at").eq("uid", S.me)), q(sb.from("points_log").select("pts,why,created_at").order("created_at", {ascending: false}).limit(8)),
@@ -692,8 +758,8 @@ function renderTimeline() {
     : tl.mode === "future" ? `Demnächst: Veranstaltungen bis ${f(R.ev[1])}`
     : `${R.news[0] > Date.now() ? "Zukunft" : "Archiv"}: ${f(R.news[0])} – ${f(R.news[1] - 1)}`;
   $("#fab").style.display = tl.mode === "date" ? "none" : "";
-  $("#fab").textContent = tl.mode === "future" ? "＋ Veranstaltung eintragen" : "＋ Posten / Fragen";
-  renderSlider();
+  $("#fab").textContent = tl.mode === "future" ? "＋ Termin eintragen" : "＋ Posten";
+  renderSlider(); renderModeChip();
 }
 /* ---------- 🕓 Zeitregler: „Was war gestern um 18 Uhr los?“ ---------- */
 let tslOpen = false, tslTimer = null;
@@ -766,11 +832,12 @@ $$("[data-tab]").forEach(b => b.onclick = () => {
   if ((b.dataset.tab === "msgs" || b.dataset.tab === "follow") && !requireLogin()) return;
   tab = b.dataset.tab; chatWith = null; renderSide();
 });
+let feedScope = "near";                      // „In der Nähe“ = deine Region · „Karte“ = aktueller Kartenausschnitt
 $$("[data-sort]").forEach(b => b.onclick = () => { sort = b.dataset.sort; $$("[data-sort]").forEach(x => x.classList.toggle("on", x === b)); renderSide(); });
 $("#polBtn").onclick = () => { polOn = !polOn; lsSet("point-pol", polOn); toast(polOn ? "🚓 Meldungen von Polizei und Feuerwehr werden angezeigt" : "🚓 Polizei- und Feuerwehrmeldungen ausgeblendet"); render(); };
 map.on("moveend", () => { drawPol(); if (tab === "feed") renderSide(); renderLevel(); });
 
-const avInner = u => u.avatar ? `<img src="${esc(u.avatar)}" alt="">` : esc((u.name || "?")[0]);
+const avInner = u => u.avatarCfg ? avatarSvg(u.avatarCfg) : u.avatar ? `<img src="${esc(u.avatar)}" alt="">` : esc((u.name || "?")[0]);
 const av = u => `<span class="av">${avInner(u)}</span>`;
 const nameHtml = id => { const u = user(id); return `<span class="who" data-user="${id}">${av(u)}<b>${esc(u.name)}</b></span>${u.verified ? ' <span class="vb" title="Verifiziert">✔</span>' : ""}${u.journalist ? ` <span class="offb" title="Point-Journalist${u.jRegion ? " · " + esc(u.jRegion) : ""}">📰</span>` : ""}${u.badge ? ` <span class="offb" title="${esc(u.badgeTitle || "Offizielles Konto")}">🏛</span>` : ""}`; };
 function renderMe() {
@@ -802,7 +869,7 @@ function postCard(p) {
       ${ev ? `<span class="tag ev">${p.nGoing} gehen hin · ${until(p.event_at)}</span>` : `<span>💬 ${p.nComments}</span>`}
       <span title="Aufrufe">👀 ${fmtNum(p.nViews)}</span>${p.nThanks ? `<span class="tag th" title="Danke-Stimmen">💛 ${p.nThanks}</span>` : ""}
       ${!ev && p.c ? `<span class="tag ok">✔ ${p.c}</span>` : ""}${!ev && contested(p) ? `<span class="tag bad">⚠ umstritten</span>` : ""}
-      ${isEye(p) ? '<span class="tag eye" title="Augenzeuge: direkt in Point aufgenommen, per GPS am Ort, verifiziertes Konto">👁 Augenzeuge</span>' : p.in_app ? '<span class="tag rec" title="Direkt in Point aufgenommen">📹 in Point aufgenommen</span>' : ""}
+      ${isEye(p) ? '<span class="tag eye" title="Augenzeuge: direkt in Point aufgenommen, per GPS am Ort, verifiziertes Konto">👁 Augenzeuge</span>' : p.in_app ? '<span class="tag rec" title="Direkt in Point aufgenommen">🔴 live aufgenommen</span>' : ""}
       ${!ev && !qu && !p.gps ? `<span class="tag" title="Ort nicht per GPS bestätigt">📌 manuell</span>` : ""}
       ${p.anon ? '<span class="tag priv" title="Ort absichtlich ungenau">≈ Ort ungefähr</span>' : ""}
       ${p.ad ? '<span class="tag adv">💼 Werbung</span>' : ""}${p.badge ? `<span class="tag off">🏛 ${esc(p.badge_title || "Offiziell")}</span>` : ""}${chipOf(linkOf(p))}</div>
@@ -833,6 +900,9 @@ function withAds(list) {
 }
 function renderSide() {
   $$("[data-tab]").forEach(x => x.classList.toggle("on", x.dataset.tab === tab));
+  if (tab !== lastTab) { lastTab = tab; document.body.classList.add("page"); }
+  if (tab !== "clips") stopClips();
+  $("#side").classList.toggle("clipmode", tab === "clips"); renderNav();
   $("#sortBar").style.display = (tab === "feed" || (tab === "follow" && followView === "posts")) ? "" : "none";
   const side = $("#side");
   if (tab === "feed" || tab === "follow") {
@@ -843,16 +913,21 @@ function renderSide() {
       <button data-fv="subs" class="${followView === "subs" ? "on" : ""}">Meine Abos${n ? ` · ⚠ ${n}` : ""}</button></div>` : "";
     if (tab === "follow" && followView === "subs") { side.innerHTML = seg + subsHtml(); bindSubs(side); bindSeg(side); return; }
     if (tab === "follow" && followView === "places") { side.innerHTML = seg + '<div class="empty">Lädt …</div>'; bindSeg(side); return renderPlaces(side, seg); }
-    let list, chip = "";
+    let list, chip = "", far = [];
     if (tab === "follow") { const f = new Set(following(S.me)); list = visiblePosts().filter(p => p.uid && f.has(p.uid) && !p.anon); }
     else if (feedFilter) { const term = feedFilter.toLowerCase(); list = allItems().filter(x => matchItem(x, term));
       chip = `<div class="note" style="margin:0 0 8px">🔍 Suche: <b>${esc(feedFilter)}</b> – ${tl.mode === "live" ? "nur Meldungen der letzten 24 Std." : "im gewählten Zeitraum"}, überall auf der Karte. <button class="link" id="ffClear">✕ Suche beenden</button></div>`; }
-    else { const b = map.getBounds(); list = allItems().filter(p => b.contains([p.lat, p.lng])); }
+    else { const home = homeCenter(), near = feedScope === "near" && home;
+      if (near) { list = allItems().filter(p => km(home, p) <= home.radius_km);
+        far = visiblePosts().filter(p => km(home, p) > home.radius_km && (score(p) >= 5 || p.badge)).sort((a, c) => score(c) - score(a)).slice(0, 5); }
+      else { const b = map.getBounds(); list = allItems().filter(p => b.contains([p.lat, p.lng])); }
+      chip = home ? `<div class="seg small" style="margin-bottom:8px"><button data-fs="near" class="${near ? "on" : ""}">📍 ${esc(home.label)} · ${home.radius_km} km</button><button data-fs="map" class="${near ? "" : "on"}">🗺 Kartenausschnitt</button></div>`
+        : `<div class="note" style="margin:0 0 8px">📍 <b>Wo bist du zu Hause?</b> Dann zeigt Point dir zuerst, was bei dir in der Nähe passiert. <div class="row"><button class="primary" id="fsRegion">Region wählen</button></div></div>`; }
     const boosted = x => !x.pol && isBoosted(x) ? 1 : 0;
     list.sort((a, c) => boosted(c) - boosted(a) || (sort === "hot" ? (a, c) => score(c) - score(a) || itemT(c) - itemT(a) : tl.mode === "future" ? (a, c) => new Date(a.event_at) - new Date(c.event_at) : (a, c) => itemT(c) - itemT(a))(a, c));
     const nPol = list.filter(x => x.pol).length, nPost = list.length - nPol;
     $("#count").textContent = tab === "follow" ? `${list.length} Posts von Leuten, denen du folgst`
-      : `${nPost} ${tl.mode === "future" ? "Veranstaltungen" : "Posts"}${nPol ? ` + ${nPol} 🚓` : ""} ${feedFilter ? "gefunden" : "im Kartenausschnitt"}`;
+      : `${nPost} ${tl.mode === "future" ? "Veranstaltungen" : "Posts"}${nPol ? ` + ${nPol} 🚓` : ""} ${feedFilter ? "gefunden" : feedScope === "near" && homeCenter() ? "in deiner Nähe" : "im Kartenausschnitt"}`;
     const top = list.slice(0, 200);
     side.innerHTML = seg + chip + (top.length ? (tab === "feed" ? withAds(top) : top.map(postCard).join(""))
       : `<div class="empty">${tab === "follow" ? "Noch nichts. Folge Leuten über ihr Profil (Klick auf einen Namen)." : S.posts.length ? "Hier ist in diesem Zeitraum nichts los.<br>Zoom heraus, wechsle die Karte oder den Zeitraum."
@@ -860,8 +935,13 @@ function renderSide() {
     if (tab === "feed" && !top.length && !feedFilter && map.getZoom() >= 9 && tl.mode === "live") side.insertAdjacentHTML("beforeend",
       `<div class="note">❓ <b>Du willst wissen, was hier los ist?</b> Stell eine Frage an die Leute vor Ort – wer in der Nähe wohnt, wird benachrichtigt.<div class="row"><button class="primary" id="askHere">Frage stellen</button></div></div>`);
     if ($("#askHere")) $("#askHere").onclick = () => openNew("question");
+    if (far.length) side.insertAdjacentHTML("beforeend", `<h4 style="margin:14px 4px 6px">Weiter weg – das bewegt gerade viele</h4>${far.map(postCard).join("")}`);
     bindSeg(side); observeCards();
+    side.querySelectorAll("[data-fs]").forEach(b => b.onclick = () => { feedScope = b.dataset.fs; renderSide(); });
+    if ($("#fsRegion")) $("#fsRegion").onclick = () => me() ? openPlaceSettings() : openHomeChooser();
     if ($("#ffClear")) $("#ffClear").onclick = () => { feedFilter = ""; renderSide(); };
+  } else if (tab === "clips") {
+    renderClips(side);
   } else if (tab === "corners") {
     renderCorners(side);
   } else if (tab === "msgs") {
@@ -872,11 +952,12 @@ function renderSide() {
   } else if (tab === "rank") {
     renderRank(side);
   } else if (tab === "me") {
-    if (!me()) { side.innerHTML = `<div class="empty">Du bist nicht angemeldet.<br><br><button class="primary" id="lg">Anmelden / Registrieren</button></div>`; $("#lg").onclick = () => openLogin(); return; }
+    if (!me()) { side.innerHTML = `<div class="empty">Du bist nicht angemeldet.<br><br><button class="primary" id="lg">Anmelden / Registrieren</button><br><br><button id="lgRegion">📍 Region wählen</button></div>${LEGALROW}`; $("#lg").onclick = () => openLogin(); $("#lgRegion").onclick = openHomeChooser; return; }
     side.innerHTML = profileHtml(S.me, true); bindProfile(side, S.me); observeCards();
     if (!S.pstats[S.me]) loadProfileData(S.me).then(() => { if (tab === "me") renderSide(); });
   }
 }
+const LEGALROW = '<div class="legalrow"><button data-legal="help">So funktioniert\'s</button><button data-legal="rules">Regeln</button><button data-legal="privacy">Datenschutz</button><button data-legal="imprint">Impressum</button><button data-legal="terms">AGB</button></div>';
 function bindSeg(root) { root.querySelectorAll("[data-fv]").forEach(b => b.onclick = () => { followView = b.dataset.fv; renderSide(); }); }
 
 /* ======================= Top ======================= */
@@ -950,22 +1031,6 @@ async function unfollow(id) {
 function reopen(id) { render(); if ($("#m2").classList.contains("show") && $("#m2s [data-act]")) openProfile(id); }
 
 /* ======================= Rangliste ======================= */
-async function renderRank(side) {
-  side.innerHTML = '<div class="empty">Lädt …</div>';
-  let rows = [], thx = []; try { rows = await q(sb.from("leaderboard").select("*").limit(50)); } catch (e) { side.innerHTML = `<div class="empty">${esc(errText(e))}</div>`; return; }
-  try { thx = await q(sb.rpc("thanks_top")); } catch {}
-  if (tab !== "rank") return;
-  const mine = rows.find(r => r.id === S.me);
-  side.innerHTML = `<div class="note">🪙 Points gibt es für Posts (+${PTS.post}), Veranstaltungen (+${PTS.event}), Kommentare (+${PTS.comment}), Abstimmen (+${PTS.vote}),
-      jede Bestätigung deiner Posts (+${PTS.confirmed}) und tägliche Besuche (+${PTS.daily}, alle 7 Tage +${PTS.streak7}).
-      Fragen (+${PTS.question}) und Beiträge in Ecken (+${PTS.corner}) zählen auch. Widerspruch kostet ${PTS.disputed}, ein umstrittener Post ${PTS.contested}. Wahrheit lohnt sich.</div>
-    ${mine ? `<div class="loc" style="margin:10px 4px">Dein Platz: <b style="color:var(--text)">${mine.rank}</b></div>` : ""}
-    ${rows.map(u => { const lv = level(u.points); return `<div class="rank${u.id === S.me ? " mine" : ""}"><span class="n">${u.rank}</span>
-      <span class="grow">${nameHtml(u.id)} <span class="loc">${lv.icon} ${lv.name}</span></span><span class="pts">${u.points}</span></div>`; }).join("") || '<div class="empty">Noch niemand dabei.</div>'}
-    ${thx.length ? `<h4 style="margin:14px 4px 6px">💛 Meiste Danke-Stimmen in diesem Monat</h4>${thx.map((t, i) => `<div class="rank${t.id === S.me ? " mine" : ""}"><span class="n">${i + 1}</span><span class="grow">${nameHtml(t.id)}</span><span class="pts">💛 ${t.n}</span></div>`).join("")}` : ""}
-    <p class="loc" style="padding:8px 4px">Konten von Jugendlichen erscheinen aus Schutzgründen nicht in der Rangliste.</p>`;
-}
-
 /* ======================= Nachrichten ======================= */
 function renderInbox(side) {
   const conv = {};
@@ -1052,7 +1117,6 @@ function profileHtml(id, own) {
     ${links.length ? `<div class="links">${links.map(([k, v]) => `<a href="${esc(v)}" target="_blank" rel="noopener noreferrer">${LINK_KINDS[k][0]} ${LINK_KINDS[k][1]}</a>`).join("")}</div>` : ""}
     <div class="stats"><div><b>${fmtNum(followers(id))}</b>Follower</div><div><b>${following(id).length}</b>folgt</div><div><b>${friendsOf(id).length}</b>Freunde</div><div><b>${u.points || 0}</b>Points</div></div>
     ${lv.next ? `<div class="loc" style="margin-top:8px;font-size:12px">Noch ${lv.next[0] - u.points} Points bis ${lv.next[2]} ${lv.next[1]}</div><div class="prog"><div style="width:${prog}%"></div></div>` : ""}
-    <div class="pill"><span class="lv ${st.activity}"></span><div><div>${ACT[st.activity] || "…"}</div><div class="lbl">Anzahl Meldungen</div></div></div>
     <div class="pill"><span class="lv ${st.trust}"></span><div><div>${TRUST[st.trust] || "…"}</div><div class="lbl">Bestätigungsquote vor Ort</div></div></div>
     ${sponsorHtml(u, own)}
     ${own ? ownActions(u) : !me() ? `<div class="row"><button class="primary" data-act="login">Anmelden, um zu folgen</button></div>` : `<div class="row">
@@ -1075,8 +1139,10 @@ function ownActions(u) {
     ${u.admin ? '<div class="row"><button class="primary" data-act="admin">🛠 Verwaltung</button></div>' : ""}
     ${u.journalist ? `<div class="note">📰 Du bist <b>Point-Journalist${u.jRegion ? " für " + esc(u.jRegion) : ""}</b>: +2 Points Bonus je Meldung, und du kannst 💬 Ecken eröffnen.</div>`
       : `<div class="note">📰 <b>Point-Journalist werden:</b> Berichte regelmäßig und zuverlässig aus deiner Gegend – mit Abzeichen, Bonus-Points und dem Recht, 💬 Ecken zu eröffnen. <button class="link" data-act="journalist">Jetzt bewerben</button></div>`}
-    <div class="row"><button data-act="settings">⚙ Profil & Einstellungen</button><button data-act="drafts">📁 Entwürfe</button><button data-act="share">🔗 Profil-Link</button><button data-act="logout">Abmelden</button></div>
-    <h4>📊 Creator-Bereich</h4>
+    ${u.avatarCfg ? "" : '<div class="note">🙂 <b>Gib dir ein Gesicht:</b> Stell dir einen Avatar zusammen. <button class="link" data-act="settings">Avatar gestalten</button></div>'}
+    <div class="row"><button data-act="settings">⚙ Profil & Avatar</button><button data-act="drafts">📁 Entwürfe</button><button data-act="share">🔗 Profil-Link</button></div>
+    <div class="row"><button data-act="go:follow">👥 Folge ich</button><button data-act="go:msgs">🤝 Freunde</button><button data-act="go:rank">🏆 Rangliste${u.state ? " " + esc(u.state) : ""}</button><button data-act="logout">Abmelden</button></div>
+    <details class="more"><summary>📊 Creator-Bereich & Geld verdienen</summary>
     <div class="kpis">
       <div class="kpi"><b>${fmtNum(totalViews)}</b><span>Aufrufe deiner letzten Posts</span></div>
       <div class="kpi"><b>${fmtNum(fs.active)}</b><span>aktive Follower</span></div>
@@ -1087,13 +1153,16 @@ function ownActions(u) {
       1. <b>Eigener Sponsor:</b> Vermiete die Werbefläche in deinem Profil an ein Geschäft (⚙ → Werbefläche). Den Preis verhandelst du selbst – Point zeigt dir Einblendungen und Klicks als Nachweis.<br>
       2. <b>💛 Danke-Stimmen:</b> Verifizierte Mitglieder vergeben jeden Monat ${CFG.THANKS_MONTH} Danke-Stimmen an gute Meldungen. Sobald Point Einnahmen hat, zahlt Point den Creator-Topf nach diesen Stimmen aus${S.thanks ? ` – du hast diesen Monat <b>${S.thanks.received}</b> erhalten` : ""}. Details im 🪙 Wallet.<br>
       <span style="font-size:12px;opacity:.8">Einnahmen müssen versteuert werden. Wer angestellt oder verbeamtet ist, sollte Nebeneinkünfte vorher mit dem Arbeitgeber bzw. Dienstherrn klären.</span></div>
-    ${S.plog.length ? `<h4>Letzte Points</h4>${S.plog.map(l => `<div class="meta" style="padding:3px 0"><span class="pts">${l.pts > 0 ? "+" : ""}${l.pts}</span>${esc(l.why)}<span>${ago(l.created_at)}</span></div>`).join("")}` : ""}`;
+    </details>
+    ${S.plog.length ? `<details class="more"><summary>🪙 Letzte Points</summary>${S.plog.map(l => `<div class="meta" style="padding:3px 0"><span class="pts">${l.pts > 0 ? "+" : ""}${l.pts}</span>${esc(l.why)}<span>${ago(l.created_at)}</span></div>`).join("")}</details>` : ""}
+    ${LEGALROW}`;
 }
 function bindProfile(root, id) {
   root.querySelectorAll("[data-act]").forEach(b => b.onclick = async () => {
     const a = b.dataset.act;
     if (a === "logout") { await sb.auth.signOut(); return; }
     if (a === "login") return openLogin();
+    if (a.startsWith("go:")) { tab = a.slice(3); return renderSide(); }
     if (a === "verify") return openVerify();
     if (a === "today") return openToday();
     if (a === "admin") return openAdmin();
@@ -1230,13 +1299,12 @@ async function uploadImage(blob, name) {
 function openSettings() {
   const u = me(), s = u.settings, sp = u.sponsor || {};
   let avatarBlob = null, avatarDel = false, coverBlob = null, cover = u.coverImg ? null : (u.cover || COVERS[0]);
-  show("m2", `<button class="x" data-close>×</button><h3>⚙ Profil & Einstellungen</h3>
+  show("m2", `<button class="x" data-close>×</button><h3>⚙ Profil & Avatar</h3>
     <h4>Profil</h4>
     <label class="f">Anzeigename</label><input type="text" id="stName" maxlength="30" value="${esc(u.rawName || u.name)}" ${u.handle ? "disabled" : ""}>
     ${u.handle ? `<div class="note">✔ Verifiziert: Du erscheinst überall als <b>${esc(u.handle)}</b> – dein echter Vorname mit fester Nummer. So gibt es keine Verwechslungen.</div>` : ""}
     <label class="f">Über mich</label><textarea id="stBio" maxlength="200" style="min-height:60px">${esc(u.bio || "")}</textarea>
-    <label class="f">Profilbild</label>
-    <div class="row" style="margin-top:0"><div class="avatar" id="stAvPrev">${avInner(u)}</div><label class="btn">📷 Bild wählen<input type="file" id="stAv" accept="image/*" hidden></label><button id="stAvDel">Entfernen</button></div>
+    <h4>🙂 Avatar</h4>${avatarBuilderHtml()}
     <label class="f">Titelbild</label>
     <div class="row" style="margin-top:0">${COVERS.map((c, i) => `<button class="swatch${cover === c ? " on" : ""}" data-cover="${i}" style="background:${c}"></button>`).join("")}
       <label class="btn">🖼 Eigenes Bild<input type="file" id="stCv" accept="image/*" hidden></label></div>
@@ -1266,9 +1334,7 @@ function openSettings() {
   let dm = s.dmFrom;
   $("#stOfficial").onclick = openOfficialRequest;
   $$("#stDm button").forEach(b => b.onclick = () => { dm = b.dataset.v; $$("#stDm button").forEach(x => x.classList.toggle("on", x === b)); });
-  $("#stAv").onchange = async e => { const f = e.target.files[0]; if (!f) return;
-    try { avatarBlob = await imageBlob(f, 256, .8); avatarDel = false; $("#stAvPrev").innerHTML = `<img src="${URL.createObjectURL(avatarBlob)}" alt="">`; } catch { toast("Bild konnte nicht gelesen werden."); } };
-  $("#stAvDel").onclick = () => { avatarBlob = null; avatarDel = true; $("#stAvPrev").textContent = u.name[0]; };
+  const avCfg = {...(u.avatarCfg || randomAvatar())}; bindAvatarBuilder(avCfg);
   $$("[data-cover]").forEach(b => b.onclick = () => { cover = COVERS[+b.dataset.cover]; coverBlob = null; $$("[data-cover]").forEach(x => x.classList.toggle("on", x === b)); });
   $("#stCv").onchange = async e => { const f = e.target.files[0]; if (!f) return;
     try { coverBlob = await imageBlob(f, 1200, .78); cover = null; $$("[data-cover]").forEach(x => x.classList.remove("on")); toast("Titelbild gewählt – Speichern nicht vergessen"); } catch { toast("Bild konnte nicht gelesen werden."); } };
@@ -1283,7 +1349,7 @@ function openSettings() {
     $("#stSave").disabled = true;
     try {
       const upd = {name: n, bio: $("#stBio").value.trim(), links, sponsor: spName ? {name: spName, text: $("#spText").value.trim(), url: spUrl} : null};
-      if (avatarBlob) upd.avatar_url = await uploadImage(avatarBlob, "avatar"); else if (avatarDel) upd.avatar_url = null;
+      upd.avatar_cfg = {s: avCfg.s | 0, h: avCfg.h | 0, st: avCfg.st | 0, bg: avCfg.bg | 0, b: avCfg.b ? 1 : 0, g: avCfg.g ? 1 : 0};
       upd.cover = coverBlob ? await uploadImage(coverBlob, "cover") : cover || u.coverImg;
       if (!u.minor) { upd.privacy = $("#stPriv").checked; upd.hide_history = $("#stHist").checked; upd.dm_from = dm; }
       await q(sb.from("profiles").update(upd).eq("id", S.me));
@@ -1377,7 +1443,7 @@ function renderPost(p) {
   show("m1", `<button class="x" data-close>×</button>
     <div class="meta">${authorHtml(p)}<span>${fmtDate(tOf(p))}</span>
       ${ev ? '<span class="tag ev">📅 Veranstaltung</span>' : qu ? '<span class="tag q">❓ Frage an die Leute vor Ort</span>' : p.gps ? '<span class="tag ok">📍 GPS vor Ort</span>' : '<span class="tag">📌 Ort manuell gesetzt</span>'}
-      ${isEye(p) ? '<span class="tag eye" title="Direkt in Point aufgenommen, per GPS am Ort, verifiziertes Konto">👁 Augenzeuge</span>' : p.in_app ? '<span class="tag rec">📹 in Point aufgenommen</span>' : ""}
+      ${isEye(p) ? '<span class="tag eye" title="Direkt in Point aufgenommen, per GPS am Ort, verifiziertes Konto">👁 Augenzeuge</span>' : p.in_app ? '<span class="tag rec">🔴 live aufgenommen</span>' : ""}
       ${p.anon ? '<span class="tag priv" title="Ort absichtlich ungenau">≈ Ort ungefähr (±600 m)</span>' : ""}
       ${p.ad ? '<span class="tag adv">💼 Werbung</span>' : ""}${p.badge ? `<span class="tag off">🏛 ${esc(p.badge_title || "Offiziell")}</span>` : ""}<span title="Aufrufe">👀 ${fmtNum(p.nViews)} Aufrufe</span></div>
     ${late ? `<div class="loc" style="margin-top:6px">Aufgenommen ${fmtDate(p.recorded_at)} · geteilt ${fmtDate(p.created_at)}</div>` : ""}
@@ -1387,6 +1453,7 @@ function renderPost(p) {
     ${mediaHtml(p, "media")}${embedHtml(li)}
     ${!ev && contested(p) ? '<div class="note warn">⚠ Viele Menschen vor Ort sagen: Das stimmt nicht. Bitte kritisch lesen und nicht ungeprüft weiterverbreiten.</div>' : ""}
     ${!ev && !isVerifiedPost(p) && !contested(p) ? '<div class="note warn">🤠 Ungeprüfte Quelle (Wilder Westen). Konto oder Ort sind nicht verifiziert.</div>' : ""}
+    ${p.media_type === "video" && !ev ? `<div class="note" style="display:flex;gap:10px;align-items:center"><button id="likeBtn" class="${S.myLikes.has(id) ? "on" : ""}">${S.myLikes.has(id) ? "❤️" : "🤍"} ${fmtNum(p.nLikes)}</button><div class="grow">${reachHtml(p)}</div></div>` : ""}
     ${isEye(p) ? '<div class="note">👁 <b>Augenzeugen-Bericht:</b> Foto/Video wurde direkt in Point aufgenommen – Ort (GPS) und Uhrzeit sind festgehalten und nicht nachträglich änderbar.</div>' : ""}
     ${tick ? `<div class="note warn">🔴 Gehört zum <b>${esc(tick.title)}</b>. <button class="link" data-corner="${tick.id}">Ticker öffnen</button></div>` : ""}
     <div class="votebox">
@@ -1431,6 +1498,7 @@ function renderPost(p) {
   if ($("#share")) $("#share").onclick = () => sharePost(p);
   $("#pshare").onclick = () => shareOut(p);
   if ($("#thx")) $("#thx").onclick = () => giveThanks(p);
+  if ($("#likeBtn")) $("#likeBtn").onclick = () => toggleLike(p, () => renderPost(p));
   if ($("#admHide")) $("#admHide").onclick = async () => { try { await q(sb.rpc("admin_hide", {p_kind: "post", p_id: id})); closeModals(); toast("Post ausgeblendet"); reloadPosts(); } catch (e) { toast(errText(e)); } };
   if ($("#rep")) $("#rep").onclick = () => openReport({type: "post", id});
   if ($("#boost")) $("#boost").onclick = () => boostPost(p);
@@ -1493,7 +1561,7 @@ async function goToPost(id) {
     if (!isVerifiedPost(p)) { mapType = "wild"; $$("#mapType button").forEach(x => x.classList.toggle("on", x.dataset.t === "wild")); }
     await reloadPosts();
   }
-  closeModals();
+  closeModals(); showMap();
   map.flyTo([p.lat, p.lng], Math.max(map.getZoom(), 14), {duration: .8});
   setTimeout(() => openPost(id), 450);
 }
@@ -1505,7 +1573,7 @@ async function openRecorder() {
   if (!requireActive()) return;
   if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) return toast("Aufnehmen ist in diesem Browser nicht möglich. Nutze „Foto/Video hochladen“.", 5000);
   readDraft(); recResult = null; let mode = "video";
-  show("m2", `<button class="x" data-close>×</button><h3>📹 In Point aufnehmen</h3>
+  show("m2", `<button class="x" data-close>×</button><h3>🔴 Live aufnehmen</h3>
     <div class="seg small" id="recMode"><button data-m="video" class="on">🎥 Video</button><button data-m="photo">📸 Foto</button></div>
     <div class="recbox" style="margin-top:10px"><video id="recV" autoplay muted playsinline></video><img id="recImg" alt="" style="display:none"></div>
     <div class="recstat" id="recStat">Kamera wird gestartet …</div>
@@ -1602,49 +1670,48 @@ function openNew(kind) {
   if (u.minor) draft.anon = true;
   const rep = pick && !ev ? repeatCount(pick) : 0;
   if (rep >= 2 && !draft.anon && !draft.anonTouched) draft.anon = true;
+  const moreOpen = draft.link || draft.sensitive || draft.ad || draft.anonTouched;
   show("m1", `<button class="x" data-close>×</button>
-    <div class="seg" style="margin-bottom:12px"><button data-kind="news" class="${ev || qu ? "" : "on"}">📍 Meldung</button><button data-kind="question" class="${qu ? "on" : ""}">❓ Frage</button><button data-kind="event" class="${ev ? "on" : ""}">📅 Veranstaltung</button></div>
-    ${ev ? `<label class="f">Titel</label><input type="text" id="nTitle" maxlength="80" placeholder="z. B. Weihnachtsmarkt Römerberg" value="${esc(draft.title)}">
-      <label class="f">Wann?</label><input type="datetime-local" id="nWhen" value="${esc(draft.when)}">` : ""}
-    <label class="f">${ev ? "Beschreibung" : qu ? "Was möchtest du von den Leuten vor Ort wissen?" : "Was passiert hier?"}</label>
-    <textarea id="nText" placeholder="${ev ? "Was erwartet die Leute?" : qu ? "z. B. Warum steht so viel Polizei am Bahnhof?" : "Beschreibe sachlich, was du siehst …"}" maxlength="500">${esc(draft.text)}</textarea>
-    ${rec ? `<div class="note"><b>📹 ${rec.type === "video" ? "Video" : "Foto"} aus Point</b> · aufgenommen ${fmtDate(rec.recorded_at)}<br>
-        ${recLoc ? "📍 Ort der Aufnahme ist festgelegt und kann nicht geändert werden." : "Ohne GPS aufgenommen – bitte Ort auf der Karte wählen (nur Wilder Westen)."}
-        <div class="row"><button id="recRemove">Aufnahme entfernen</button></div></div>`
-      : qu ? "" : `<div class="row">${ev ? "" : '<button id="nRec">📹 Aufnehmen</button>'}<label class="btn">⬆ ${ev ? "Bild" : "Foto/Video hochladen"}<input type="file" id="nFile" accept="image/*${ev ? "" : ",video/*"}" hidden></label>
-        ${ev ? "" : `<button id="nDrafts">📁 Entwürfe (${draftCount})</button>`}<span id="nFileName" class="loc">${fileSel ? esc(fileSel.name) : ""}</span></div>`}
-    <label class="f">🔗 Link (optional) – YouTube, X-Post, Artikel …</label>
-    <input type="text" id="nLink" placeholder="https://…" value="${esc(draft.link)}">
-    ${ev ? "" : `${qu ? "" : `<label class="chk"><input type="checkbox" id="nSens" ${draft.sensitive ? "checked" : ""}> <span>⚠ Bild/Video kann verstörend sein (wird verschwommen angezeigt)</span></label>`}
-      <label class="chk"><input type="checkbox" id="nAnon" ${draft.anon ? "checked" : ""} ${u.minor ? "disabled" : ""}> <span>🕶 <b>Versteckt posten</b>: dein Name wird nicht angezeigt und der Ort um bis zu ${CFG.PRIVACY_FUZZ_M} m verschoben. Der genaue Ort wird nirgends gespeichert.</span></label>
-      ${u.minor ? '<div class="note">🛡 Jugendschutz: Du postest immer versteckt.</div>' : ""}
-      ${rep >= 2 ? `<div class="note warn">🛡 Du hast hier in den letzten Wochen schon ${rep}× gepostet. Wer immer vom selben Ort postet, verrät z. B. Wohnung oder Schule. Wir haben „Versteckt posten“ für dich aktiviert.</div>` : ""}`}
-    ${qu ? `<div class="note">❓ Deine Frage erscheint 24 Stunden als türkise Blase auf der Karte. Wer im Umkreis von etwa ${CFG.ASK_RADIUS_KM} km wohnt und Benachrichtigungen eingeschaltet hat, wird gefragt. Antworten kommen als Kommentare. Höchstens 5 Fragen pro Tag.</div>`
-      : `<label class="chk"><input type="checkbox" id="nAd" ${draft.ad ? "checked" : ""}> <span>💼 Enthält Werbung / Sponsoring (wird als „Werbung“ gekennzeichnet – gesetzlich Pflicht)</span></label>`}
-    ${ev || qu ? "" : '<div class="note">Bitte keine erkennbaren Gesichter von Verletzten oder Kennzeichen. Respektiere die Privatsphäre anderer.</div>'}
-    <div class="row"><span class="loc grow" id="nLoc"></span></div>
-    <div class="row">${recLoc ? "" : `${ev ? "" : '<button id="gpsBtn">📍 Mein Standort</button>'}<button id="pickBtn">🗺️ Auf Karte wählen</button>`}<span class="grow"></span><button class="primary" id="sendBtn">${ev ? "Eintragen" : qu ? "Frage stellen" : "Posten"}</button></div>`);
+    <div class="seg" style="margin-bottom:12px"><button data-kind="news" class="${ev || qu ? "" : "on"}">📍 Meldung</button><button data-kind="question" class="${qu ? "on" : ""}">❓ Frage</button><button data-kind="event" class="${ev ? "on" : ""}">📅 Termin</button></div>
+    ${ev ? `<input type="text" id="nTitle" maxlength="80" placeholder="Titel, z. B. Weihnachtsmarkt Römerberg" value="${esc(draft.title)}">
+      <div style="height:8px"></div><input type="datetime-local" id="nWhen" value="${esc(draft.when)}" title="Wann?"><div style="height:8px"></div>` : ""}
+    <textarea id="nText" placeholder="${ev ? "Was erwartet die Leute?" : qu ? "Was möchtest du wissen? z. B. Warum steht Polizei am Bahnhof?" : "Was passiert hier?"}" maxlength="500">${esc(draft.text)}</textarea>
+    ${qu ? '<p class="loc" style="margin:6px 0 0;font-size:12.5px">Leute in der Nähe werden gefragt. Antworten kommen als Kommentare.</p>' : ""}
+    ${rec ? `<div class="note">🔴 <b>${rec.type === "video" ? "Video" : "Foto"} live aufgenommen</b> · ${fmtDate(rec.recorded_at)} <button class="link" id="recRemove">entfernen</button></div>`
+      : qu ? "" : `<div class="big2">${ev ? "" : '<button id="nRec">🔴<b>Live</b><small>jetzt aufnehmen</small></button>'}
+        <label class="btn${ev ? " only" : ""}">⬆<b>Upload</b><small>${ev ? "Bild" : "Foto oder Video"}</small><input type="file" id="nFile" accept="image/*${ev ? "" : ",video/*"}" hidden></label></div>
+        <div id="nFileName" class="loc" style="margin-top:4px">${fileSel ? "✔ " + esc(fileSel.name) : ""}</div>`}
+    <div class="locline"><span class="grow" id="nLoc"></span>${recLoc ? "" : `<button class="link" id="pickBtn">${pick ? "Ort ändern" : "Ort wählen"}</button>`}</div>
+    ${rep >= 2 ? `<div class="note warn">🛡 Du postest oft von hier – wir haben „Versteckt posten“ für dich eingeschaltet.</div>` : ""}
+    <details class="more" ${moreOpen ? "open" : ""}><summary>Mehr Optionen</summary>
+      <div style="height:8px"></div><input type="text" id="nLink" placeholder="🔗 Link (YouTube, X, Artikel)" value="${esc(draft.link)}">
+      ${ev ? "" : `<label class="chk"><input type="checkbox" id="nAnon" ${draft.anon ? "checked" : ""} ${u.minor ? "disabled" : ""}> <span>🕶 Versteckt posten (ohne Namen, Ort ungefähr)</span></label>
+        ${qu ? "" : `<label class="chk"><input type="checkbox" id="nSens" ${draft.sensitive ? "checked" : ""}> <span>⚠ Kann verstörend sein (wird verschwommen gezeigt)</span></label>`}`}
+      ${qu ? "" : `<label class="chk"><input type="checkbox" id="nAd" ${draft.ad ? "checked" : ""}> <span>💼 Enthält Werbung</span></label>`}
+      ${ev || qu || rec ? "" : `<div class="row"><button id="gpsBtn">📍 Mein Standort</button><button id="nDrafts">📁 Entwürfe (${draftCount})</button></div>`}
+    </details>
+    <div class="row"><button class="primary grow" id="sendBtn" style="padding:12px;font-size:15px">${ev ? "Eintragen" : qu ? "Frage stellen" : "Posten"}</button></div>`);
   updLoc();
   $$("[data-kind]").forEach(b => b.onclick = () => { readDraft(); openNew(b.dataset.kind); });
   if ($("#nAnon")) $("#nAnon").onchange = () => { draft.anonTouched = true; };
   if ($("#gpsBtn")) $("#gpsBtn").onclick = gps;
-  if ($("#pickBtn")) $("#pickBtn").onclick = () => { readDraft(); picking = true; closeModals(); $("#hint").style.display = "block"; };
+  if ($("#pickBtn")) $("#pickBtn").onclick = () => { readDraft(); picking = true; closeModals(); showMap(); $("#hint").style.display = "block"; };
   if ($("#nRec")) $("#nRec").onclick = openRecorder;
   if ($("#nDrafts")) $("#nDrafts").onclick = () => { readDraft(); openDrafts(); };
   if ($("#recRemove")) $("#recRemove").onclick = () => { readDraft(); draft.rec = null; draft.fromDraft = null; pick = null; if (pickMarker) pickMarker.remove(); openNew(); };
   if ($("#nFile")) $("#nFile").onchange = e => { const f = e.target.files[0];
     if (f && f.size > 50e6) { toast("Datei zu groß (max. 50 MB)"); e.target.value = ""; return; }
-    fileSel = f || null; $("#nFileName").textContent = f ? f.name : ""; };
+    fileSel = f || null; $("#nFileName").textContent = f ? "✔ " + f.name : ""; };
   $("#sendBtn").onclick = createPost;
   refreshDraftCount();
   if (!pick && !ev && !qu && !rec) gps();
 }
 function updLoc() {
   const e = $("#nLoc"); if (!e) return;
-  if (!pick) { e.textContent = draft.kind === "event" ? "Ort: bitte auf der Karte wählen" : "Kein Ort gesetzt"; return; }
+  if (!pick) { e.textContent = "📍 Noch kein Ort"; return; }
   if (draft.kind === "event" || draft.kind === "question") { e.innerHTML = `${draft.kind === "question" ? "❓ Ort der Frage gesetzt (auf der Karte änderbar)" : "🗺️ Ort gewählt"} – erscheint ${me()?.verified ? "auf beiden Karten" : "im <b>Wilden Westen</b> (bis du verifiziert bist)"}`; return; }
   const pre = draft.rec?.lat != null ? "📍 Ort der Aufnahme" : pickGps ? `📍 GPS (±${Math.round(pickAcc)} m)` : "🗺️ Manuell gewählt";
-  e.innerHTML = pickGps ? `${pre} – erscheint auf der <b>verifizierten</b> Karte${me()?.verified ? "" : " (sobald du verifiziert bist)"}` : `${pre} – erscheint nur im <b>Wilden Westen</b>`;
+  e.innerHTML = pickGps ? `${pre} · ✔ verifizierte Karte${me()?.verified ? "" : " (sobald du verifiziert bist)"}` : `${pre} · 🤠 Wilder Westen`;
 }
 function gps() {
   if (!navigator.geolocation) return;
@@ -1689,7 +1756,7 @@ async function createPost() {
     if (pickMarker) pickMarker.remove(); pick = null; fileSel = null;
     draft = {kind: draft.kind, text: "", title: "", when: "", link: "", anon: null, sensitive: false, ad: false, rec: null};
     if (!ev) { if (wasLive) tl.mode = "live"; else { tl.mode = "date"; tl.date = dstr(new Date(rec.recorded_at)); tl.win = 1; } }
-    closeModals();
+    closeModals(); showMap();
     await afterAction(); await reloadPosts();
     toast(qu ? `❓ Frage gestellt (+${PTS.question} Points) – ${u.verified ? "Leute in der Nähe werden gefragt" : "sichtbar im 🤠 Wilden Westen"}`
       : u.verified && (ev || row.gps) ? `Gepostet ✔ – sichtbar auf der verifizierten Karte (+${ev ? PTS.event : PTS.post} Points)` : `Gepostet (+${ev ? PTS.event : PTS.post} Points) – sichtbar im 🤠 Wilden Westen`, 4500);
@@ -1789,8 +1856,8 @@ function openHomeChooser() {
     <p class="loc">Point startet dann immer in deiner Region. Du kannst das jederzeit über 🏠 auf der Karte ändern.</p>
     <div class="row"><button class="primary grow" id="hcGps">📍 Meinen Standort verwenden</button></div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px">${LAENDER.map((l, i) => `<button data-land="${i}">${esc(l[0])}</button>`).join("")}</div>`);
-  const set = (h) => { lsSet("point-home", h); map.setView([h.lat, h.lng], h.z); closeModals(); toast(`Start-Region: ${h.label}`); };
-  $$("[data-land]").forEach(b => b.onclick = () => { const l = LAENDER[+b.dataset.land]; set({lat: l[1], lng: l[2], z: l[3], label: l[0].replace(/^\S+ /, ""), radius_km: {7: 150, 8: 100, 9: 60}[l[3]] || 25}); });
+  const set = (h, state) => { saveRegion(h, state); map.setView([h.lat, h.lng], h.z); closeModals(); toast(`📍 Deine Region: ${h.label}${S.me ? " – in deinem Konto gespeichert" : ""}`); render(); };
+  $$("[data-land]").forEach(b => b.onclick = () => { const l = LAENDER[+b.dataset.land]; set({lat: l[1], lng: l[2], z: l[3], label: l[0].replace(/^\S+ /, ""), radius_km: {7: 150, 8: 100, 9: 60}[l[3]] || 25}, l[0].replace(/^\S+ /, "")); });
   $("#hcGps").onclick = async () => { const p = await getPos(); if (!p) return toast("Standort nicht verfügbar – bitte ein Bundesland wählen.");
     set({lat: +p.lat.toFixed(2), lng: +p.lng.toFixed(2), z: 11, label: "Meine Umgebung", radius_km: 15}); };
 }
@@ -1853,6 +1920,7 @@ function openPlaceSettings() {
       const label = $("#plLabel").value.trim() || "Mein Ort";
       await q(sb.from("user_places").upsert({lat: pos.lat, lng: pos.lng, radius_km: rad, label, notify}, {onConflict: "uid"}));
       await loadPlace(); lsSet("point-home", {lat: S.place.lat, lng: S.place.lng, z: radiusZoom(rad), label, radius_km: rad});
+      stateOf(S.place.lat, S.place.lng).then(async st => { if (st && st !== me()?.state) { try { await q(sb.from("profiles").update({state: st}).eq("id", S.me)); S.users[S.me].state = st; } catch {} } });
       closeModals(); applyHome(); toast(notify ? `✔ Gespeichert – du wirst im Umkreis von ${rad} km benachrichtigt` : "✔ Ort gespeichert");
     } catch (e) { toast(errText(e)); $("#plSave").disabled = false; }
   };
@@ -2051,7 +2119,7 @@ function openAlert(a) {
     <div class="row"><a class="btn" href="${esc(a.url)}" target="_blank" rel="noopener noreferrer">${pol ? "Ganze Meldung lesen ↗" : "Zur Quelle ↗"}</a><button id="alNear">📍 Posts in der Nähe</button>${pol ? '<button id="alAsk">❓ Dazu fragen</button>' : ""}</div>
     ${pol ? `<p class="loc" style="font-size:11.5px">Quelle: ${esc(a.origin || "Polizei")}, übermittelt durch news aktuell (presseportal.de). Der Punkt zeigt nur die Gemeinde${a.severity ? " (" + esc(a.severity) + ")" : ""} – sie wird automatisch aus dem Text zugeordnet und kann ungenau sein. Die Meldung ist 24 Stunden sichtbar.</p>` : ""}
     ${nina ? '<p class="loc" style="font-size:11.5px">Der Punkt zeigt die Mitte des Warngebiets. Maßgeblich ist immer die Originalmeldung.</p>' : ""}`);
-  $("#alNear").onclick = () => { closeModals(); map.flyTo([a.lat, a.lng], 13); };
+  $("#alNear").onclick = () => { closeModals(); showMap(); map.flyTo([a.lat, a.lng], 13); };
   if ($("#alAsk")) $("#alAsk").onclick = () => { closeModals(); map.setView([a.lat, a.lng], Math.max(map.getZoom(), 13)); pick = null; draft.text = draft.text || ""; openNew("question"); };
 }
 alBtn.onclick = () => { alOn = !alOn; lsSet("point-alerts", alOn); drawAlerts(); };
@@ -2111,7 +2179,7 @@ $("#heatBtn").onclick = async () => {
 };
 function goToPol(id) {
   const x = POL.find(y => y.a.id === id); if (!x) return toast("Diese Meldung ist nicht mehr verfügbar.");
-  closeModals(); map.flyTo([x.lat, x.lng], Math.max(map.getZoom(), 13), {duration: .8}); setTimeout(() => openAlert(x.a), 450);
+  closeModals(); showMap(); map.flyTo([x.lat, x.lng], Math.max(map.getZoom(), 13), {duration: .8}); setTimeout(() => openAlert(x.a), 450);
 }
 
 /* ---------- 💛 Danke-Stimmen ---------- */
@@ -2225,7 +2293,7 @@ function renderCorner(c) {
   if ($("#cnText")) { $("#cnText").value = keep; if (hadFocus) $("#cnText").focus(); }
   if ($("#cnLogin")) $("#cnLogin").onclick = () => openLogin();
   if ($("#cnVerify")) $("#cnVerify").onclick = openVerify;
-  $("#cnMap").onclick = () => { closeModals(); map.flyTo([c.lat, c.lng], Math.max(map.getZoom(), 13), {duration: .8}); };
+  $("#cnMap").onclick = () => { closeModals(); showMap(); map.flyTo([c.lat, c.lng], Math.max(map.getZoom(), 13), {duration: .8}); };
   $("#cnShare").onclick = async () => { const link = location.origin + "/#c-" + c.id; try { await navigator.clipboard.writeText(link); toast("Link zur Ecke kopiert"); } catch { toast(link, 8000); } };
   if ($("#cnClose")) $("#cnClose").onclick = async () => { try { await q(sb.rpc("close_corner", {p_id: c.id})); toast("Ecke geschlossen – sie liegt jetzt im Archiv"); await loadCorners(); closeModals(); render(); } catch (e) { toast(errText(e)); } };
   if ($("#cnHide")) $("#cnHide").onclick = async () => { try { await q(sb.rpc("admin_hide", {p_kind: "corner", p_id: c.id})); toast("Ecke ausgeblendet"); await loadCorners(); closeModals(); render(); } catch (e) { toast(errText(e)); } };
@@ -2314,7 +2382,7 @@ async function renderPlaces(side, seg) {
   bindSeg(side); observeCards();
   const byId = id => pfs.find(f => f.id === id), again = async () => { await loadMine(); renderSide(); };
   $("#pfHere").onclick = openFollowHere;
-  side.querySelectorAll("[data-pfgo]").forEach(b => b.onclick = () => { const f = byId(b.dataset.pfgo); tl.mode = "live"; map.flyTo([f.lat, f.lng], radiusZoom(f.radius_km) + 1, {duration: .8}); tab = "feed"; reloadPosts(); });
+  side.querySelectorAll("[data-pfgo]").forEach(b => b.onclick = () => { const f = byId(b.dataset.pfgo); showMap(); tl.mode = "live"; map.flyTo([f.lat, f.lng], radiusZoom(f.radius_km) + 1, {duration: .8}); tab = "feed"; reloadPosts(); });
   side.querySelectorAll("[data-pfdel]").forEach(b => b.onclick = async () => { try { await q(sb.from("place_follows").delete().eq("id", b.dataset.pfdel)); } catch (e) { toast(errText(e)); } again(); });
   side.querySelectorAll("[data-pfrad]").forEach(b => b.onchange = async () => { try { await q(sb.from("place_follows").update({radius_km: +b.value}).eq("id", b.dataset.pfrad)); } catch (e) { toast(errText(e)); } again(); });
   side.querySelectorAll("[data-pfbell]").forEach(b => b.onclick = async () => { const f = byId(b.dataset.pfbell); let on = !f.notify;
@@ -2348,7 +2416,7 @@ async function openToday() {
     ${pol.length ? `<h4>🚓 Polizei & Feuerwehr</h4>${pol.slice(0, 8).map(polCard).join("")}${pol.length > 8 ? `<p class="loc">… und ${pol.length - 8} weitere auf der Karte.</p>` : ""}` : ""}
     <div class="row"><button class="primary grow" id="tdMap">🗺 Auf der Karte ansehen</button></div>
     ${me() && !S.place?.notify ? '<p class="loc" style="font-size:12px">Tipp: Unter „📍 Mein Ort & 🔔 Benachrichtigungen“ einschalten – dann bekommst du diese Übersicht jeden Abend gegen 19 Uhr aufs Handy.</p>' : ""}`);
-  $("#tdMap").onclick = () => { closeModals(); tl.mode = "live"; applyHome(); reloadPosts(); };
+  $("#tdMap").onclick = () => { closeModals(); showMap(); tl.mode = "live"; applyHome(); reloadPosts(); };
 }
 
 /* ---------- 📰 Point-Journalisten ---------- */
@@ -2421,6 +2489,182 @@ async function adminJournalist(id) {
   catch (e) { toast(errText(e), 6000); }
 }
 
+/* ======================= v11: Handy-Ansicht, aufgeräumte Karte, Nähe zuerst, 🎬 Clips, Avatare, Ranglisten je Bundesland ======================= */
+/* ---------- Avatare zum Zusammenstellen (statt eigener Fotos) ---------- */
+const AV = {skin: ["#f8dcc8", "#eec4a4", "#d8a47e", "#b07a55", "#80502f", "#553320"], hair: ["#1c1c1e", "#4b301c", "#8b5a2b", "#caa25c", "#b53d24", "#9aa0a6", "#ececec"],
+  bg: ["#2b3550", "#1f5a48", "#4a2f6b", "#8a3232", "#0e7490", "#7a651f"], style: ["Kurz", "Mittel", "Lang", "Locken", "Dutt", "Glatze", "Kopftuch", "Cap"]};
+const avIdx = (v, n) => Math.max(0, Math.min(n - 1, (v | 0)));
+function avatarSvg(c) {
+  c = c || {};
+  const skin = AV.skin[avIdx(c.s, 6)], hair = AV.hair[avIdx(c.h, 7)], bg = AV.bg[avIdx(c.bg, 6)], st = avIdx(c.st, 8), fab = AV.bg[(avIdx(c.bg, 6) + 2) % 6];
+  const fringe = `<path d="M19 28c0-10 6-15 13-15s13 5 13 15c-2-5-5-8-13-8s-11 3-13 8z" fill="${hair}"/>`;
+  const back = st === 2 ? `<path d="M17 28c0-11 7-17 15-17s15 6 15 17v21H17z" fill="${hair}"/>` : st === 1 ? `<path d="M17.500 28c0-11 6.500-16 14.500-16s14.500 5 14.500 16v9h-29z" fill="${hair}"/>`
+    : st === 6 ? `<path d="M16 30c0-12 7-19 16-19s16 7 16 19v15c0 3-2 5-5 5H21c-3 0-5-2-5-5z" fill="${fab}"/>` : "";
+  const top = st === 5 ? "" : st === 3 ? `<g fill="${hair}"><circle cx="21" cy="22" r="5"/><circle cx="27" cy="16" r="5.500"/><circle cx="35" cy="15" r="5.500"/><circle cx="42" cy="20" r="5"/><circle cx="45" cy="27" r="4"/><circle cx="19" cy="28" r="4"/></g>`
+    : st === 4 ? `<circle cx="32" cy="10" r="5.500" fill="${hair}"/>${fringe}`
+    : st === 6 ? `<path d="M18.500 28c1-10 6-15 13.500-15s12.500 5 13.500 15c-4-4-8-6-13.500-6s-9.500 2-13.500 6z" fill="${fab}"/>`
+    : st === 7 ? `<path d="M19 26c0-8 6-13 13-13s13 5 13 13z" fill="${fab}"/><path d="M19 24.500h30c2.500 0 3 3 .500 3H19z" fill="${fab}"/>` : fringe;
+  return `<svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" width="100%" height="100%" aria-hidden="true"><rect width="64" height="64" fill="${bg}"/>${back}
+    <path d="M9 64c0-11 10-16 23-16s23 5 23 16z" fill="#e9ebf0"/><rect x="27" y="41" width="10" height="9" rx="4" fill="${skin}"/>
+    <ellipse cx="32" cy="30" rx="13" ry="15" fill="${skin}"/>${c.b ? `<path d="M20.500 33c1 10 5 14.500 11.500 14.500S42.500 43 43.500 33c-2 4-6 6-11.500 6s-9.500-2-11.500-6z" fill="${hair}"/>` : ""}
+    ${top}<circle cx="27" cy="30" r="1.500" fill="#1c1c1e"/><circle cx="37" cy="30" r="1.500" fill="#1c1c1e"/><path d="M28 37.500q4 3 8 0" stroke="#1c1c1e" stroke-width="1.400" fill="none" stroke-linecap="round"/>
+    ${c.g ? '<g fill="none" stroke="#1c1c1e" stroke-width="1.300"><circle cx="26.500" cy="30" r="4.200"/><circle cx="37.500" cy="30" r="4.200"/><path d="M30.700 30h2.600"/></g>' : ""}</svg>`;
+}
+const randomAvatar = () => ({s: Math.floor(Math.random() * 6), h: Math.floor(Math.random() * 7), st: Math.floor(Math.random() * 8), bg: Math.floor(Math.random() * 6), b: 0, g: Math.random() < .25 ? 1 : 0});
+function avatarBuilderHtml() {
+  const sw = (key, list) => `<div class="row" style="margin-top:6px">${list.map((col, i) => `<button class="swatch" data-av="${key}:${i}" style="background:${col}"></button>`).join("")}</div>`;
+  return `<div class="row" style="margin-top:0"><div class="avatar big" id="avPrev" style="border-color:var(--line)"></div><div class="grow"><div class="loc">Stell dir einen Avatar zusammen, der dir ähnlich sieht. Eigene Fotos als Profilbild gibt es vorerst nicht.</div>
+      <div class="row"><button id="avRand">🎲 Zufall</button></div></div></div>
+    <label class="f">Haut</label>${sw("s", AV.skin)}
+    <label class="f">Frisur</label><div class="row" style="margin-top:6px">${AV.style.map((n, i) => `<button data-av="st:${i}">${n}</button>`).join("")}</div>
+    <label class="f">Haarfarbe</label>${sw("h", AV.hair)}
+    <div class="row"><button data-av="b:t">🧔 Bart</button><button data-av="g:t">👓 Brille</button></div>
+    <label class="f">Hintergrund</label>${sw("bg", AV.bg)}`;
+}
+function bindAvatarBuilder(cfg) {
+  const draw = () => { $("#avPrev").innerHTML = avatarSvg(cfg);
+    $$("[data-av]").forEach(b => { const [k, v] = b.dataset.av.split(":"); b.classList.toggle("on", v === "t" ? !!cfg[k] : cfg[k] === +v); }); };
+  $$("[data-av]").forEach(b => b.onclick = () => { const [k, v] = b.dataset.av.split(":"); if (v === "t") cfg[k] = cfg[k] ? 0 : 1; else cfg[k] = +v; draw(); });
+  $("#avRand").onclick = () => { Object.assign(cfg, randomAvatar()); draw(); };
+  draw();
+}
+
+/* ---------- Region: gehört zum Konto und bleibt ---------- */
+const STATES = LAENDER.slice(0, 16).map(l => l[0]);
+async function stateOf(lat, lng) {
+  try { const a = (await (await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&zoom=5&accept-language=de&lat=${lat}&lon=${lng}`)).json()).address || {};
+    return STATES.includes(a.state) ? a.state : STATES.includes(a.city) ? a.city : a.country || null; } catch { return null; }
+}
+async function saveRegion(h, state) {
+  lsSet("point-home", h);
+  if (!S.me) return;
+  try { await q(sb.from("user_places").upsert({lat: h.lat, lng: h.lng, radius_km: Math.max(1, Math.min(200, h.radius_km || 15)), label: (h.label || "Mein Ort").slice(0, 80), notify: !!S.place?.notify}, {onConflict: "uid"})); await loadPlace(); }
+  catch (e) { console.error(e); }
+  state = state || await stateOf(h.lat, h.lng);
+  if (state && S.users[S.me] && S.users[S.me].state !== state) { try { await q(sb.from("profiles").update({state}).eq("id", S.me)); S.users[S.me].state = state; } catch (e) { console.error(e); } }
+}
+async function syncRegion() {                      // nach dem Anmelden: Region aus dem Konto holen bzw. die gewählte Region im Konto speichern
+  if (!S.me) return;
+  const local = lsGet("point-home", null);
+  if (!S.place && local) await saveRegion(local, STATES.includes(local.label) ? local.label : null);
+  else if (S.place && !S.users[S.me]?.state) { const st = await stateOf(S.place.lat, S.place.lng); if (st) { try { await q(sb.from("profiles").update({state: st}).eq("id", S.me)); S.users[S.me].state = st; } catch {} } }
+  if (!S.place && !local) openHomeChooser();
+}
+
+/* ---------- Handy: Navigation unten, Seiten statt geteiltem Bildschirm ---------- */
+document.body.insertAdjacentHTML("beforeend", `<nav id="nav"><button data-nav="map"><span>🗺</span>Karte</button><button data-nav="feed"><span>📰</span>Nähe</button>
+  <button data-nav="plus" class="plus"><span>＋</span></button><button data-nav="clips"><span>🎬</span>Clips</button><button data-nav="me"><span>👤</span>Ich</button></nav>`);
+let lastTab = "feed";
+const isPage = () => document.body.classList.contains("page");
+function renderNav() { const cur = !isPage() ? "map" : tab === "clips" ? "clips" : ["me", "follow", "msgs", "rank"].includes(tab) ? "me" : "feed";
+  $$("#nav [data-nav]").forEach(b => b.classList.toggle("on", b.dataset.nav === cur)); }
+function showMap() { document.body.classList.remove("page"); stopClips(); renderNav(); }
+$$("#nav [data-nav]").forEach(b => b.onclick = () => {
+  const n = b.dataset.nav;
+  if (n === "map") return showMap();
+  if (n === "plus") return openNew(tl.mode === "future" ? "event" : "news");
+  tab = n; chatWith = null; document.body.classList.add("page"); renderSide();
+});
+
+/* ---------- Karte aufräumen: alles Seltene hinter „☰ Karte“ ---------- */
+$("#mapwrap").insertAdjacentHTML("beforeend", `<button id="ctlBtn" class="ov" title="Karte einstellen">☰<span> Karte</span></button>
+  <div id="ctl" class="ov"><h5>Zeit</h5><div id="ctlTime"></div><h5>Anzeigen</h5><div class="row" id="ctlShow" style="margin:0"></div><h5>Ebene</h5><div id="ctlLvl"></div>
+    <h5>Kartenstil</h5><div class="seg small" id="baseSeg">${Object.keys(bases).map((n, i) => `<button data-base="${n}" class="${i ? "" : "on"}">${n}</button>`).join("")}</div></div>
+  <button id="modeChip" class="ov"></button>`);
+$("#ctlTime").appendChild($("#timeline")); $("#ctlShow").append($("#alBtn"), $("#polBtn"), $("#heatBtn")); $("#ctlLvl").appendChild($("#lvl"));
+$("#polBtn").textContent = "🚓 Polizei"; $("#heatBtn").textContent = "🔥 Heatmap";
+$$("[data-lvl]").forEach(b => { b.textContent = `${MAP_LEVELS[+b.dataset.lvl][0]} ${MAP_LEVELS[+b.dataset.lvl][1]}`; });
+$("#ctlBtn").onclick = e => { e.stopPropagation(); $("#ctl").classList.toggle("open"); };
+map.on("click", () => $("#ctl").classList.remove("open"));
+$$("[data-base]").forEach(b => b.onclick = () => { Object.values(bases).forEach(l => map.removeLayer(l)); bases[b.dataset.base].addTo(map); $$("[data-base]").forEach(x => x.classList.toggle("on", x === b)); });
+$("#modeChip").onclick = () => { tl.mode = "live"; tl.win = 1; tslOpen = false; reloadPosts(); };
+function renderModeChip() {
+  const c = $("#modeChip"); if (!c) return;
+  const R = timeRange(), f = t => new Date(t).toLocaleDateString("de-DE", {day: "2-digit", month: "2-digit"});
+  const txt = tl.mode === "future" ? "📅 Demnächst" : tl.mode === "date" ? `🗄 Archiv ${f(R.news[0])}${tl.win > 1 ? "–" + f(R.news[1] - 1) : ""}` : "";
+  c.style.display = txt ? "block" : "none"; c.textContent = txt ? `${txt} · ✕ zurück zu Live` : "";
+  c.style.bottom = tslOpen && sliderOk() ? "72px" : "";
+}
+
+/* ---------- 🎬 Clips aus der Nähe: kein Algorithmus – jedes ❤ vergrößert den Radius ---------- */
+const REACH = [[0, 15], [3, 30], [10, 60], [25, 120], [60, 250], [150, 500], [400, 1000], [1000, 20000]];
+const reachOf = n => REACH.filter(r => n >= r[0]).pop()[1];
+const reachTxt = kmv => kmv >= 20000 ? "weltweit" : kmv >= 1000 ? "ganz Deutschland" : `${kmv} km`;
+function reachHtml(p) {
+  const n = p.nLikes || 0, cur = reachOf(n), nx = REACH.find(r => r[0] > n), prev = REACH.filter(r => n >= r[0]).pop()[0];
+  return `<div class="reach"><div>📡 Reichweite: <b>${reachTxt(cur)}</b>${nx ? ` · noch ${nx[0] - n} ❤ bis ${reachTxt(nx[1])}` : ""}</div>${nx ? `<div class="prog"><div style="width:${Math.round(100 * (n - prev) / (nx[0] - prev))}%"></div></div>` : ""}</div>`;
+}
+async function toggleLike(p, after) {
+  if (!requireLogin()) return;
+  if (isMine(p)) return toast("Eigene Clips kannst du nicht liken.");
+  try {
+    if (S.myLikes.has(p.id)) { await q(sb.from("post_likes").delete().eq("post_id", p.id).eq("uid", S.me)); S.myLikes.delete(p.id); p.nLikes = Math.max(0, p.nLikes - 1); }
+    else { await q(sb.from("post_likes").insert({post_id: p.id})); S.myLikes.add(p.id); p.nLikes++; }
+  } catch (e) { return toast(errText(e)); }
+  after && after();
+}
+let clipIO = null;
+function stopClips() { $$("#side .clip video").forEach(v => v.pause()); }
+const clipSide = p => `<button data-clike="${p.id}" class="${S.myLikes.has(p.id) ? "on" : ""}">${S.myLikes.has(p.id) ? "❤️" : "🤍"}<small>${fmtNum(p.nLikes)}</small></button>
+  <button data-ccom="${p.id}">💬<small>${fmtNum(p.nComments)}</small></button><button data-cshare="${p.id}">📤<small>Teilen</small></button><button data-cmap="${p.id}">📍<small>Karte</small></button>`;
+async function renderClips(side) {
+  side.innerHTML = '<div class="empty">Lädt …</div>';
+  const hc = homeCenter(), c = map.getCenter(), h = hc || {lat: c.lat, lng: c.lng, label: "der Kartenmitte"};
+  let rows = [];
+  try { rows = await q(sb.from("feed").select("*").eq("kind", "news").eq("media_type", "video").gte("created_at", new Date(Date.now() - 7 * DAY).toISOString()).order("created_at", {ascending: false}).limit(300)); }
+  catch (e) { side.innerHTML = `<div class="empty">${esc(errText(e))}</div>`; return; }
+  if (tab !== "clips") return;
+  const list = storePosts(rows).filter(p => !(p.uid && blockedByMe(p.uid)) && (isMine(p) || ((mapType === "wild" || isVerifiedPost(p)) && km(h, p) <= reachOf(p.nLikes))));
+  if (!list.length) { side.classList.remove("clipmode");
+    side.innerHTML = `<div class="empty">🎬 <b>Noch keine Clips aus ${esc(hc ? hc.label : "deiner Nähe")}.</b><br><br>Clips sind kurze Videos von hier – ohne Algorithmus. Zuerst sehen sie nur Leute in der Nähe. Jedes ❤ vergrößert den Radius.<br><br>
+      <button class="primary" id="clipNew">🔴 Ersten Clip aufnehmen</button>${hc ? "" : '<br><br><button id="clipRegion">📍 Region wählen</button>'}</div>`;
+    $("#clipNew").onclick = () => openNew("news"); if ($("#clipRegion")) $("#clipRegion").onclick = openHomeChooser; return; }
+  side.innerHTML = `<div class="clips">${list.map(p => `<div class="clip" data-clip="${p.id}"><video src="${esc(p.media_url)}" playsinline loop muted preload="metadata" class="${p.sensitive ? "blur" : ""}"></video>
+    ${p.sensitive ? '<div class="cwarn">⚠ Möglicherweise verstörend – tippen zum Ansehen</div>' : ""}<div class="cmute">🔇 Tippen für Ton</div>
+    <div class="cside">${clipSide(p)}</div>
+    <div class="cinfo"><div class="meta">${authorHtml(p)}<span>${ago(tOf(p))}</span><span>📍 ${Math.max(1, Math.round(km(h, p)))} km entfernt</span>${isEye(p) ? '<span class="tag eye">👁 Augenzeuge</span>' : ""}</div>
+      <p>${textHtml(p.text)}</p><div data-creach="${p.id}">${reachHtml(p)}</div></div></div>`).join("")}</div>`;
+  const root = side.querySelector(".clips");
+  clipIO && clipIO.disconnect();
+  clipIO = new IntersectionObserver(es => es.forEach(e => { const v = e.target.querySelector("video");
+    if (e.isIntersecting && isPageOrDesktop() && tab === "clips") { v.play().catch(() => {}); markView(S.byId[e.target.dataset.clip]); } else v.pause(); }), {root, threshold: .6});
+  root.querySelectorAll(".clip").forEach(el => { clipIO.observe(el);
+    const p = S.byId[el.dataset.clip], v = el.querySelector("video"), upd = () => { el.querySelector(".cside").innerHTML = clipSide(p); el.querySelector("[data-creach]").innerHTML = reachHtml(p); };
+    el.onclick = e => {
+      const b = e.target.closest("button, a, .who");
+      if (b?.dataset.clike) return toggleLike(p, upd);
+      if (b?.dataset.ccom) return openPost(p.id);
+      if (b?.dataset.cshare) return shareOut(p);
+      if (b?.dataset.cmap) return goToPost(p.id);
+      if (b) return;
+      const w = el.querySelector(".cwarn"); if (w) { w.remove(); v.classList.remove("blur"); }
+      if (v.muted) { v.muted = false; el.querySelector(".cmute").style.display = "none"; v.play().catch(() => {}); } else if (v.paused) v.play().catch(() => {}); else v.pause();
+    }; });
+}
+const isPageOrDesktop = () => isPage() || !matchMedia("(max-width:820px)").matches;
+
+/* ---------- 🏆 Rangliste je Bundesland ---------- */
+let rankState = null;
+async function renderRank(side) {
+  const mine = me()?.state, hl = homeCenter()?.label;
+  rankState = rankState || mine || (STATES.includes(hl) ? hl : null);
+  const pickHtml = `<select class="inp" id="rkState" style="width:100%"><option value="">Bundesland wählen …</option>${[...new Set([...STATES, ...(mine && !STATES.includes(mine) ? [mine] : [])])].map(s => `<option ${s === rankState ? "selected" : ""}>${esc(s)}</option>`).join("")}</select>`;
+  const bind = () => { $("#rkState").onchange = e => { rankState = e.target.value || null; renderSide(); }; };
+  if (!rankState) { side.innerHTML = `<div class="note">🏆 Die Rangliste gilt je Bundesland – so misst du dich mit Leuten aus deiner Gegend.</div>${pickHtml}`; return bind(); }
+  side.innerHTML = pickHtml + '<div class="empty">Lädt …</div>'; bind();
+  let rows = [], thx = [];
+  try { rows = await q(sb.from("leaderboard_state").select("*").eq("state", rankState).order("rank").limit(50)); } catch (e) { side.innerHTML = pickHtml + `<div class="empty">${esc(errText(e))}</div>`; return bind(); }
+  try { thx = await q(sb.rpc("thanks_top_state", {p_state: rankState})); } catch {}
+  if (tab !== "rank") return;
+  const my = rows.find(r => r.id === S.me);
+  side.innerHTML = pickHtml + `${my ? `<div class="loc" style="margin:10px 4px">Dein Platz in ${esc(rankState)}: <b style="color:var(--text)">${my.rank}</b></div>` : ""}
+    ${rows.map(u => { const lv = level(u.points); return `<div class="rank${u.id === S.me ? " mine" : ""}"><span class="n">${u.rank}</span>
+      <span class="grow">${nameHtml(u.id)} <span class="loc">${lv.icon} ${lv.name}</span></span><span class="pts">${u.points}</span></div>`; }).join("") || `<div class="empty">In ${esc(rankState)} ist noch niemand dabei. Sei die erste Person!</div>`}
+    ${thx.length ? `<h4 style="margin:14px 4px 6px">💛 Meiste Danke-Stimmen in diesem Monat</h4>${thx.map((t, i) => `<div class="rank${t.id === S.me ? " mine" : ""}"><span class="n">${i + 1}</span><span class="grow">${nameHtml(t.id)}</span><span class="pts">💛 ${t.n}</span></div>`).join("")}` : ""}
+    <p class="loc" style="padding:8px 4px">Dein Bundesland ergibt sich aus deiner Region (Profil → 📍 Mein Ort). <button class="link" id="rkHow">Wie bekomme ich Points?</button></p>`;
+  bind(); $("#rkHow").onclick = openWallet;
+}
+
 /* ---------- Start ---------- */
 let rtChannel = null;
 function subscribeRealtime() {
@@ -2445,6 +2689,7 @@ async function onSession(session) {
   if (!booted) { booted = true; if (!location.hash.match(/^#[puc]-/)) applyHome(); updateWeather(); }
   if (S.me && S.place && !prev && !location.hash) applyHome();
   handlePendingShare();
+  if (S.me && !prev) syncRegion().then(() => { if (!location.hash) applyHome(); });
   if (S.me && !prev) {
     toast(`Willkommen, ${user(S.me).name}!`);
     const n = subsAttention(); if (n) setTimeout(() => toast(`⏳ ${n} deiner Abos sind abgelaufen oder laufen bald ab – „Folge ich → Meine Abos“`, 6000), 3300);
@@ -2461,8 +2706,11 @@ setInterval(() => { if (!document.hidden) refresh(false); }, CFG.POLL_S * 1000);
 setInterval(() => { if (tl.mode === "live") render(true); }, 60e3);
 setTimeout(route, 1200);
 $("#regionBtn").onclick = () => me() ? openPlaceSettings() : openHomeChooser();
-if (!S.seen) { S.seen = true; lsSet("point-seen", true); show("m2", `<button class="x" data-close>×</button><div class="legal">${LEGAL.help}</div>
-  <div class="row"><button class="primary grow" id="goStart">Los geht's</button></div>`);
+if (!S.seen) { S.seen = true; lsSet("point-seen", true); show("m2", `<button class="x" data-close>×</button><h3>Willkommen bei Point<span style="color:var(--accent)">.</span></h3>
+  <p style="font-size:16px">Sieh, was <b>gerade jetzt in deiner Nähe</b> passiert – auf der Karte statt im Algorithmus.</p>
+  <p>📍 <b>Blasen</b> sind Meldungen von Leuten vor Ort. 🚓 Blaue Rauten kommen von Polizei und Feuerwehr.<br>🎬 <b>Clips</b> zeigen Videos aus deiner Gegend. ＋ Mit einem Konto meldest du selbst.</p>
+  <div class="row"><button class="primary grow" id="goStart" style="padding:12px;font-size:15px">📍 Meine Region wählen</button></div>
+  <div class="row"><button class="link" data-legal="help">Alles erklärt: So funktioniert's</button></div>`);
   $("#goStart").onclick = () => { if (!homeCenter()) openHomeChooser(); else closeModals(); }; }
 </script>
 </body>

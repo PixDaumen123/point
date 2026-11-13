@@ -756,3 +756,13 @@ grant execute on function boost_post(uuid), activate_sponsor(), buy_ad(text,text
 -- ✉ Privatnachrichten abgeschaltet: alter policy "messages send" on messages with check (false);
 --    Wieder einschalten: alter policy "messages send" on messages with check ((sender = auth.uid()) and can_dm(sender, recipient));
 -- feed-Ansicht: zusätzlich question, thanks, author_journalist; verified_post gilt auch für Fragen verifizierter Konten.
+
+-- =====================================================================
+-- v11 (14.11.2026): Handy-Ansicht, Clips, Avatare, Ranglisten je Bundesland. Live eingespielt; hier zur Dokumentation.
+-- =====================================================================
+-- profiles.state (Bundesland, aus der Region; öffentlich) und profiles.avatar_cfg (Avatar-Baukasten, jsonb) – beide vom Mitglied änderbar.
+-- ❤ post_likes (post_id, uid): ein Like je Konto und Post, nicht für eigene Posts (Trigger before_like). feed-Ansicht: zusätzlich likes.
+-- 🎬 Clips = Video-Posts der letzten 7 Tage. Sichtbar, wenn Entfernung zur eigenen Region <= Reichweite:
+--    0 ❤ = 15 km · 3 = 30 · 10 = 60 · 25 = 120 · 60 = 250 · 150 = 500 · 400 = ganz Deutschland · 1000 = weltweit (Berechnung in der Webseite).
+-- 🏆 leaderboard_state (Rang je Bundesland), thanks_top_state(bundesland).
+-- Aufräumen der Polizeimeldungen nach 48 Std.: private.cleanup_police() (läuft im Zeitplan point-police).
