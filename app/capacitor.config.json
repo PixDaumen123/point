@@ -1,0 +1,11 @@
+{
+  "appId": "de.pointlivekarte.app",
+  "appName": "Point",
+  "webDir": "www",
+  "backgroundColor": "#0f1115",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#0f1115",
+    "preferredContentMode": "mobile"
+  }
+}
