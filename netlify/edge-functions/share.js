@@ -1,7 +1,7 @@
 // Point: Vorschau-Seite für geteilte Posts (/p/<id>).
 // WhatsApp, X & Co. lesen die Vorschau (Titel, Text, Bild) – Menschen werden sofort zum Post auf der Karte weitergeleitet.
-const SUPABASE_URL = "https://bhjrajfbdxfafvmxjvoq.supabase.co";
-const SUPABASE_KEY = "sb_publishable_dwpR2Vh5OObhLsmSHTleRg_HRrvTNDO";   // öffentlicher Schlüssel
+const SUPABASE_URL = "https://ikjcmqlafpynogzirndz.supabase.co";
+const SUPABASE_KEY = "sb_publishable_nVLP1o5FMsxNcbouualJHg_wWLNJWiy";   // öffentlicher Schlüssel
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
 const cut = (s, n) => (s = String(s || "").replace(/\s+/g, " ").trim()).length > n ? s.slice(0, n - 1) + "…" : s;
 
@@ -13,7 +13,7 @@ export default async (request) => {
   if (target !== "/") {
     try {
       const r = await fetch(`${SUPABASE_URL}/rest/v1/feed?id=eq.${id}&select=kind,title,text,author,media_url,media_type,created_at,recorded_at,event_at,author_badge_title,question`,
-        {headers: {apikey: SUPABASE_KEY}});
+        {headers: {apikey: SUPABASE_KEY, "Accept-Profile": "point"}});
       const p = (await r.json())[0];
       if (p) {
         const when = new Date(p.kind === "event" ? p.event_at : (p.recorded_at || p.created_at)).toLocaleString("de-DE", {timeZone: "Europe/Berlin", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit"});

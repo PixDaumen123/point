@@ -381,8 +381,8 @@
    POINT – Live-Version (Supabase)
    Alle Spielregeln werden zusätzlich auf dem Server geprüft (supabase.sql).
    ===================================================================== */
-const SUPABASE_URL = "https://bhjrajfbdxfafvmxjvoq.supabase.co";
-const SUPABASE_KEY = "sb_publishable_dwpR2Vh5OObhLsmSHTleRg_HRrvTNDO";   // öffentlicher Schlüssel – darf im Code stehen
+const SUPABASE_URL = "https://ikjcmqlafpynogzirndz.supabase.co";   // Projekt A
+const SUPABASE_KEY = "sb_publishable_nVLP1o5FMsxNcbouualJHg_wWLNJWiy";   // öffentlicher Schlüssel – darf im Code stehen
 const CFG = {LIVE_H: 24, CONFIRM_RADIUS_KM: 2, GPS_MAX_ACCURACY_M: 150, POST_COOLDOWN_S: 60, PRIVACY_FUZZ_M: 600, REPEAT_RADIUS_M: 300,
   MIN_AGE: 16, FOLLOW_DAYS: 365, FOLLOW_WARN_DAYS: 14, REC_MAX_S: 180, AD_EVERY: 5, VIEW_MS: 1000, POLL_S: 30,
   LOCAL_Z: 11, CLUSTER_PX: 64, THANKS_MONTH: 10, CORNER_WAIT_MIN: 30, ASK_RADIUS_KM: 2};
@@ -434,7 +434,7 @@ function errText(e) {
 }
 
 /* ---------- Supabase ---------- */
-const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {auth: {persistSession: true, autoRefreshToken: true, detectSessionInUrl: true}});
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {auth: {persistSession: true, autoRefreshToken: true, detectSessionInUrl: true}, db: {schema: "point"}}   // Point liegt in Projekt A im Schema "point");
 const q = async (promise) => { const {data, error} = await promise; if (error) throw error; return data; };
 
 /* ---------- Entwürfe (nur auf dem Gerät) ---------- */
@@ -1262,7 +1262,7 @@ function openLogin(mode = "login") {
       if (age < CFG.MIN_AGE) return toast(`Point ist erst ab ${CFG.MIN_AGE} Jahren erlaubt.`, 5000);
       if (!$("#rgAgb").checked) return toast("Bitte AGB und Regeln akzeptieren.");
       $("#rgGo").disabled = true;
-      const {data, error} = await sb.auth.signUp({email: em, password: pw, options: {data: {name, birth_year: String(yr)}, emailRedirectTo: SITE()}});
+      const {data, error} = await sb.auth.signUp({email: em, password: pw, options: {data: {app: "point", name, birth_year: String(yr)}, emailRedirectTo: SITE()}});
       $("#rgGo").disabled = false;
       if (error) return toast(/Database error/i.test(error.message) ? "Konto konnte nicht angelegt werden (Altersgrenze 16)." : errText(error), 6000);
       if (data.user && data.user.identities && data.user.identities.length === 0) return toast("Mit dieser E-Mail gibt es schon ein Konto.");
@@ -2844,9 +2844,9 @@ function subscribeRealtime() {
   if (!S.me) return;
   let t; const soon = () => { clearTimeout(t); t = setTimeout(async () => { try { await loadSocial(); } catch {} render(true); }, 400); };
   rtChannel = sb.channel("me-" + S.me)
-    .on("postgres_changes", {event: "*", schema: "public", table: "messages"}, payload => {
+    .on("postgres_changes", {event: "*", schema: "point", table: "messages"}, payload => {
       soon(); if (FEATURES.dm && payload.eventType === "INSERT" && payload.new.recipient === S.me && !(tab === "msgs" && chatWith === payload.new.sender)) toast(`💬 Neue Nachricht von ${user(payload.new.sender).name}`); })
-    .on("postgres_changes", {event: "*", schema: "public", table: "friends"}, soon)
+    .on("postgres_changes", {event: "*", schema: "point", table: "friends"}, soon)
     .subscribe();
 }
 let booted = false;
