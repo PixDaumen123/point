@@ -434,7 +434,7 @@ function errText(e) {
 }
 
 /* ---------- Supabase ---------- */
-const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {auth: {persistSession: true, autoRefreshToken: true, detectSessionInUrl: true}, db: {schema: "point"}}   // Point liegt in Projekt A im Schema "point");
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {auth: {persistSession: true, autoRefreshToken: true, detectSessionInUrl: true}, db: {schema: "point"}});   // Point liegt in Projekt A im Schema "point"
 const q = async (promise) => { const {data, error} = await promise; if (error) throw error; return data; };
 
 /* ---------- Entwürfe (nur auf dem Gerät) ---------- */
