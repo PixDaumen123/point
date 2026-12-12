@@ -9,7 +9,21 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Point">
-<title>Point – Was passiert wo?</title>
+<title>Point – Was passiert wo? Polizei, Feuerwehr, Warnungen und Leute vor Ort auf einer Live-Karte</title>
+<meta name="description" content="Sirenen gehört? Point zeigt auf einer Karte, was gerade in deinem Ort passiert: Meldungen von Polizei und Feuerwehr, amtliche Warnungen und Beiträge von Leuten vor Ort. Kostenlos, ohne Algorithmus.">
+<link rel="canonical" href="https://point-livekarte.netlify.app/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Point">
+<meta property="og:locale" content="de_DE">
+<meta property="og:url" content="https://point-livekarte.netlify.app/">
+<meta property="og:title" content="Point – Was passiert gerade in deinem Ort?">
+<meta property="og:description" content="Polizei, Feuerwehr, Warnungen und Leute vor Ort – live auf einer Karte. Kostenlos, ohne Algorithmus.">
+<meta property="og:image" content="https://point-livekarte.netlify.app/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Point – Was passiert gerade in deinem Ort?">
+<meta name="twitter:description" content="Polizei, Feuerwehr, Warnungen und Leute vor Ort – live auf einer Karte.">
+<meta name="twitter:image" content="https://point-livekarte.netlify.app/og.jpg">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"Point","url":"https://point-livekarte.netlify.app/","applicationCategory":"NewsApplication","operatingSystem":"Web, iOS, Android","inLanguage":"de","description":"Live-Karte für lokale Nachrichten: Polizei- und Feuerwehrmeldungen, amtliche Warnungen und Beiträge von Leuten vor Ort.","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}</script>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -44,7 +58,8 @@
   #side{overflow-y:auto;flex:1;padding:8px}
   footer{border-top:1px solid var(--line);padding:7px 12px;font-size:11.5px;color:var(--muted);display:flex;gap:10px;flex-wrap:wrap}
   footer button{background:none;border:none;color:var(--muted);padding:0;font-size:11.5px}
-  footer button:hover{color:var(--text)}
+  footer button:hover,footer a:hover{color:var(--text)}
+  footer a{color:var(--muted);text-decoration:none;font-size:11.5px}
   .card{background:var(--panel2);border:1px solid var(--line);border-radius:12px;padding:11px 12px;margin-bottom:8px;cursor:pointer}
   .card:hover{border-color:#3b4250}
   .card.event{border-left:3px solid var(--purple)}
@@ -130,6 +145,9 @@
   .x{float:right;background:none;border:none;font-size:22px;color:var(--muted);padding:0 4px}
   .loc{font-size:13px;color:var(--muted)}
   .note{font-size:12.5px;background:#1b2330;border:1px solid #2b3a50;border-radius:10px;padding:9px 11px;margin-top:10px;color:#c3d1e3}
+  .note.invite{margin:0 0 10px;background:#221a1c;border-color:#4a2a2a;box-shadow:inset 3px 0 0 var(--accent);font-size:13.5px;line-height:1.5;color:#e9d9d7;padding:12px 13px}
+  .note.invite b{color:#fff;display:block;margin-bottom:3px}
+  .note.invite .row{flex-wrap:wrap}
   .note.warn{background:#2d2414;border-color:#5a4620;color:#f0d9a6}
   .seg{display:flex;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:3px;gap:3px}
   .seg button{flex:1;border:none;background:none;border-radius:8px}
@@ -324,7 +342,7 @@
       <button data-t="verified" class="on">✔ Verifiziert</button>
       <button data-t="wild">🤠 Wilder Westen</button>
     </div>
-    <div id="search" class="ov"><input type="text" id="sq" placeholder="🔍 Ort oder Stichwort (letzte 24 Std.)" autocomplete="off"><div id="sres"></div></div>
+    <div id="search" class="ov"><input type="text" id="sq" placeholder="🔍 Ort oder Stichwort" title="Sucht Orte und Meldungen der letzten 24 Stunden" autocomplete="off"><div id="sres"></div></div>
     <div id="timeline" class="ov">
       <button id="tlLive" class="on">● Live</button>
       <button id="tlFuture">📅 Demnächst</button>
@@ -368,6 +386,7 @@
     <footer>
       <button id="regionBtn">📍 Region wählen</button><button data-legal="help">So funktioniert's</button><button data-legal="rules">Regeln</button>
       <button data-legal="privacy">Datenschutz</button><button data-legal="imprint">Impressum</button><button data-legal="terms">AGB</button>
+      <a href="/orte/">Alle Orte</a><a href="/ueber/">Über Point</a>
     </footer>
   </aside>
 </div>
@@ -941,14 +960,21 @@ function renderSide() {
     list.sort((a, c) => boosted(c) - boosted(a) || (sort === "hot" ? (a, c) => score(c) - score(a) || itemT(c) - itemT(a) : tl.mode === "future" ? (a, c) => new Date(a.event_at) - new Date(c.event_at) : (a, c) => itemT(c) - itemT(a))(a, c));
     const nPol = list.filter(x => x.pol).length, nPost = list.length - nPol;
     $("#count").textContent = tab === "follow" ? `${list.length} Posts von Abos und Medien`
-      : `${nPost} ${tl.mode === "future" ? "Veranstaltungen" : "Posts"}${nPol ? ` + ${nPol} 🚓` : ""} ${feedFilter ? "gefunden" : feedScope === "near" && homeCenter() ? "in deiner Nähe" : "im Kartenausschnitt"}`;
+      : `${[nPost ? `${nPost} ${tl.mode === "future" ? (nPost === 1 ? "Veranstaltung" : "Veranstaltungen") : (nPost === 1 ? "Beitrag" : "Beiträge")}` : "", nPol ? `${nPol} ${nPol === 1 ? "Meldung" : "Meldungen"} 🚓` : ""].filter(Boolean).join(" + ") || "Nichts"} ${feedFilter ? "gefunden" : feedScope === "near" && homeCenter() ? "in deiner Nähe" : "im Kartenausschnitt"}`;
+    // Noch niemand aus dem Ort hat etwas gepostet: einladen statt „0 Posts“ zeigen
+    const firstVoice = tab === "feed" && !feedFilter && tl.mode === "live" && nPost === 0 && nPol > 0
+      ? `<div class="note invite"><b>Noch keine Beiträge von Leuten ${feedScope === "near" && homeCenter() ? "aus " + esc(homeCenter().label) : "aus dieser Gegend"}.</b> Unten stehen die Meldungen von Polizei und Feuerwehr. Siehst oder hörst du gerade selbst etwas? Dann bist du die erste Stimme vor Ort.
+        <div class="row"><button class="primary" id="fvPost">Etwas melden</button><button id="fvAsk">Fragen, was los ist</button><button id="fvShare">Point weitersagen</button></div></div>` : "";
     const top = list.slice(0, 200);
-    side.innerHTML = seg + chip + (top.length ? (tab === "feed" ? withAds(top) : top.map(postCard).join(""))
+    side.innerHTML = seg + chip + firstVoice + (top.length ? (tab === "feed" ? withAds(top) : top.map(postCard).join(""))
       : `<div class="empty">${tab === "follow" ? "Noch nichts. Folge Leuten über ihr Profil (Klick auf einen Namen)." : S.posts.length ? "Hier ist in diesem Zeitraum nichts los.<br>Zoom heraus, wechsle die Karte oder den Zeitraum."
-        : "Point ist ganz neu – sei die erste Person, die hier etwas postet! 🚀"}</div>`);
+        : "Hier ist gerade nichts gemeldet. Siehst du etwas? Dann melde es als Erste oder Erster."}</div>`);
     if (tab === "feed" && !top.length && !feedFilter && map.getZoom() >= 9 && tl.mode === "live") side.insertAdjacentHTML("beforeend",
       `<div class="note">❓ <b>Du willst wissen, was hier los ist?</b> Stell eine Frage an die Leute vor Ort – wer in der Nähe wohnt, wird benachrichtigt.<div class="row"><button class="primary" id="askHere">Frage stellen</button></div></div>`);
     if ($("#askHere")) $("#askHere").onclick = () => openNew("question");
+    if ($("#fvPost")) $("#fvPost").onclick = () => $("#fab").click();
+    if ($("#fvAsk")) $("#fvAsk").onclick = () => openNew("question");
+    if ($("#fvShare")) $("#fvShare").onclick = sharePoint;
     if (far.length) side.insertAdjacentHTML("beforeend", `<h4 style="margin:14px 4px 6px">Weiter weg – das bewegt gerade viele</h4>${far.map(postCard).join("")}`);
     bindSeg(side); observeCards();
     side.querySelectorAll("[data-fs]").forEach(b => b.onclick = () => { feedScope = b.dataset.fs; renderSide(); });
@@ -974,7 +1000,7 @@ function renderSide() {
     if (!S.pstats[S.me]) loadProfileData(S.me).then(() => { if (tab === "me") renderSide(); });
   }
 }
-const LEGALROW = '<div class="legalrow"><button data-legal="help">So funktioniert\'s</button><button data-legal="rules">Regeln</button><button data-legal="privacy">Datenschutz</button><button data-legal="imprint">Impressum</button><button data-legal="terms">AGB</button></div>';
+const LEGALROW = '<div class="legalrow"><button data-legal="help">So funktioniert\'s</button><button data-legal="rules">Regeln</button><button data-legal="privacy">Datenschutz</button><button data-legal="imprint">Impressum</button><button data-legal="terms">AGB</button><a href="/orte/" style="color:var(--muted);font-size:12.5px;text-decoration:none">Alle Orte</a><a href="/ueber/" style="color:var(--muted);font-size:12.5px;text-decoration:none">Über Point</a></div>';
 function bindSeg(root) { root.querySelectorAll("[data-fv]").forEach(b => b.onclick = () => { followView = b.dataset.fv; renderSide(); }); }
 
 /* ======================= Top ======================= */
@@ -1224,6 +1250,9 @@ async function openProfile(id) {
 
 /* ======================= Konto (Supabase Auth) ======================= */
 const WEB = /^https?:/.test(location.protocol) && !window.Capacitor ? location.origin : "https://point-livekarte.netlify.app";
+// In der iPhone-App liegen die Textseiten (Orte, Über Point) nur auf der Webseite
+document.addEventListener("click", e => { const a = e.target.closest('a[href^="/orte"],a[href^="/ueber"],a[href^="/ort/"]');
+  if (a && window.Capacitor) { e.preventDefault(); window.open(WEB + a.getAttribute("href"), "_blank"); } }, true);
 const SITE = () => WEB + "/";
 function openLogin(mode = "login") {
   if (mode === "login") {
@@ -1244,7 +1273,7 @@ function openLogin(mode = "login") {
   }
   if (mode === "register") {
     show("m2", `<button class="x" data-close>×</button><h3>Konto erstellen</h3>
-      <label class="f">Anzeigename (öffentlich)</label><input type="text" id="rgName" maxlength="30" placeholder="z. B. Mesut">
+      <label class="f">Anzeigename (öffentlich)</label><input type="text" id="rgName" maxlength="30" placeholder="z. B. Lena">
       <label class="f">E-Mail (nicht öffentlich)</label><input type="email" id="rgMail" autocomplete="email">
       <label class="f">Passwort (mind. 8 Zeichen, eine Zahl)</label><input type="password" id="rgPw" autocomplete="new-password">
       <label class="f">Geburtsjahr (wird nicht gespeichert – nur für den Jugendschutz)</label><input type="number" id="rgYear" min="1900" max="${new Date().getFullYear()}" placeholder="z. B. 1990">
@@ -1302,7 +1331,7 @@ async function openVerify() {
   let asked = false; try { asked = !!(await q(sb.from("verify_requests").select("status").eq("uid", S.me)))[0]; } catch {}
   show("m2", `<button class="x" data-close>×</button><h3>✔ Verifizierung</h3>
     <p>Verifizierte Konten erscheinen auf der ✔ verifizierten Karte, dürfen abstimmen, in 💬 Ecken schreiben und 💛 Danke-Stimmen vergeben.</p>
-    <div class="note">Verifizierte erscheinen mit ihrem <b>echten Vornamen und einer festen Nummer</b>, z. B. „Mesut1“. Im Wilden Westen ist jeder Name erlaubt.</div>
+    <div class="note">Verifizierte erscheinen mit ihrem <b>echten Vornamen und einer festen Nummer</b>, z. B. „Lena1“. Im Wilden Westen ist jeder Name erlaubt.</div>
     <div class="note">🪪 <b>So läuft es ab:</b> Ein zugelassener Prüfdienst gleicht einmalig deinen Ausweis ab. Point selbst speichert weder Ausweis noch Bankdaten – nur das Ergebnis „geprüft“ und deinen Vornamen.<br>
       💶 <b>Die Prüfgebühr zahlst du selbst</b> – einmalig, voraussichtlich 1–2 €, direkt beim Prüfdienst. Point verdient daran nichts. Die Verifizierung selbst bleibt dauerhaft gültig; es gibt kein Abo.</div>
     <div class="note warn">Die automatische Prüfung startet bald. Bis dahin schaltet das Point-Team Konten von Hand frei. Merk dich vor – dann melden wir uns, sobald es losgeht.</div>
@@ -1398,7 +1427,7 @@ function openAdvertise() {
     <p class="loc">Ihre Anzeige erscheint im Feed nur bei Menschen, die sich die Karte in Ihrem Umkreis ansehen.</p>
     <label class="f">Firma</label><input type="text" id="arCo" maxlength="80">
     <label class="f">E-Mail</label><input type="email" id="arMail">
-    <label class="f">Ort / Umkreis</label><input type="text" id="arPlace" maxlength="120" placeholder="z. B. Hofheim, 10 km">
+    <label class="f">Ort / Umkreis</label><input type="text" id="arPlace" maxlength="120" placeholder="z. B. Bamberg, 10 km">
     <label class="f">Nachricht</label><textarea id="arMsg" maxlength="500" style="min-height:60px"></textarea>
     <div class="row"><button class="primary grow" id="arGo">Anfrage senden</button></div>`);
   $("#arGo").onclick = async () => {
@@ -1850,6 +1879,16 @@ document.addEventListener("click", e => {
 document.addEventListener("keydown", e => { if (e.key === "Escape") closeModals(); });
 function route() {
   if (location.hash === "#heute") { history.replaceState(null, "", location.pathname); return openToday(); }
+  const lg = {"#impressum": "imprint", "#agb": "terms", "#regeln": "rules", "#hilfe": "help"}[location.hash];
+  if (lg) { history.replaceState(null, "", location.pathname); return show("m2", `<button class="x" data-close>×</button><div class="legal">${LEGAL[lg]}</div>`); }
+  const g = location.hash.match(/^#@(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)(?:,(\d{1,2}))?$/);
+  if (g) { showMap(); map.setView([+g[1], +g[2]], Math.min(18, Math.max(5, +(g[3] || 12)))); history.replaceState(null, "", location.pathname); return; }
+  const a = location.hash.match(/^#a-([\w.:-]+)$/);
+  if (a) { if (!alertsLoaded) return;   // loadAlerts() ruft route() danach erneut auf
+    const id = decodeURIComponent(a[1]); history.replaceState(null, "", location.pathname);
+    const x = POL.find(y => y.a.id === id) || ALERTS.find(y => y.id === id);
+    if (!x) return toast("Diese Meldung ist nicht mehr auf der Karte – Meldungen bleiben 24 bis 48 Stunden sichtbar.", 6000);
+    return x.a ? goToPol(id) : (showMap(), map.flyTo([x.lat, x.lng], 12), setTimeout(() => openAlert(x), 450)); }
   const m = location.hash.match(/^#([puc])-([\w-]+)$/); if (!m) return;
   if (m[1] === "p") goToPost(m[2]); else if (m[1] === "c") openCorner(m[2]); else openProfile(m[2]);
 }
@@ -1872,7 +1911,7 @@ function applyHome() { const h = homeCenter(); if (h) map.setView([h.lat, h.lng]
 function openHomeChooser() {
   show("m2", `<button class="x" data-close>×</button><h3>Wo wohnst du?</h3>
     <p class="loc">Point startet dann immer an deinem Wohnort und zeigt dir zuerst, was dort passiert. Gespeichert wird er nur ungefähr (auf etwa 1 km) und ist für niemanden sichtbar.</p>
-    <input type="text" id="hcQ" placeholder="Wohnort eingeben, z. B. Hofheim am Taunus" autocomplete="off"><div id="hcRes"></div>
+    <input type="text" id="hcQ" placeholder="Wohnort eingeben, z. B. Bamberg" autocomplete="off"><div id="hcRes"></div>
     <div class="row"><button class="primary grow" id="hcGps" style="padding:12px">📍 Meinen Standort verwenden</button></div>
     <details class="more"><summary>Lieber nur ein Bundesland wählen</summary>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px">${LAENDER.map((l, i) => `<button data-land="${i}">${esc(l[0])}</button>`).join("")}</div></details>`);
@@ -1931,7 +1970,7 @@ function openPlaceSettings() {
   const pl = S.place || {}; let pos = pl.lat != null ? {lat: pl.lat, lng: pl.lng} : null, rad = pl.radius_km || 15;
   show("m2", `<button class="x" data-close>×</button><h3>📍 Mein Ort & 🔔 Benachrichtigungen</h3>
     <p class="loc">Dein Ort wird nur auf etwa 1 km genau gespeichert und ist nur für dich sichtbar. Er legt fest, wo Point startet, was „🔥 Top → Mein Umkreis“ zeigt und wofür du Benachrichtigungen bekommst.</p>
-    <label class="f">Name (nur für dich)</label><input type="text" id="plLabel" maxlength="80" placeholder="z. B. Hofheim am Taunus" value="${esc(pl.label || "")}">
+    <label class="f">Name (nur für dich)</label><input type="text" id="plLabel" maxlength="80" placeholder="z. B. Bamberg" value="${esc(pl.label || "")}">
     <div class="row"><button id="plGps">📍 Meinen Standort verwenden</button><button id="plMap">🗺 Kartenmitte verwenden</button></div>
     <div class="loc" id="plPos">${pos ? "✔ Ort gespeichert" : "Noch kein Ort gewählt"}</div>
     <label class="f">Umkreis</label>
@@ -1963,7 +2002,7 @@ function openOfficialRequest() {
   show("m2", `<button class="x" data-close>×</button><h3>🏛 Offizielles Konto beantragen</h3>
     <p class="loc">Für Bürgermeisterinnen und Bürgermeister, Gemeinden, Behörden, Polizei, Feuerwehr und Lokalredaktionen. Offizielle Konten bekommen ein 🏛-Abzeichen, eine eigene Blasenfarbe, stehen in „🔥 Top“ ganz oben und lösen Benachrichtigungen im Umkreis aus.</p>
     <div class="seg" id="ofRole"><button data-r="official" class="on">Bürgermeister/Gemeinde</button><button data-r="authority">Behörde</button><button data-r="press">Presse</button></div>
-    <label class="f">Offizielle Bezeichnung</label><input type="text" id="ofTitle" maxlength="80" placeholder="z. B. Bürgermeister von Hofheim am Taunus">
+    <label class="f">Offizielle Bezeichnung</label><input type="text" id="ofTitle" maxlength="80" placeholder="z. B. Bürgermeisterin von Bamberg">
     <label class="f">Kontakt der Dienststelle zur Prüfung (Telefon oder dienstliche E-Mail)</label><input type="text" id="ofContact" maxlength="200">
     <div class="row"><button class="primary grow" id="ofGo">Antrag senden</button></div>
     <p class="loc" style="font-size:12px">Wir prüfen jeden Antrag persönlich bei der Dienststelle, bevor das Abzeichen freigeschaltet wird.</p>`);
@@ -2119,19 +2158,22 @@ map.attributionControl.addAttribution("Warnungen: BBK/NINA · Verkehr: Autobahn 
 const alLayer = L.layerGroup().addTo(map);
 $("#mapwrap").insertAdjacentHTML("beforeend", '<div id="centerDot" title="Kartenmitte – hierfür gilt das Wetter oben rechts"></div>');
 const alBtn = document.createElement("button"); alBtn.id = "alBtn"; alBtn.className = "ov"; $("#mapwrap").appendChild(alBtn);
-let ALERTS = [], alOn = lsGet("point-alerts", true);
+let ALERTS = [], alOn = lsGet("point-alerts", true), alertsLoaded = false;
 const alIcon = a => a.source === "police" ? (a.kind === "fire" ? "🚒" : a.kind === "customs" ? "🛃" : "🚓") : a.source === "autobahn" ? (a.kind === "closure" ? "⛔" : "🚗") : a.kind === "police" ? "🚓" : a.kind === "lhp" ? "🌊" : "⚠";
 function renderAlBtn() { const n = ALERTS.filter(a => map.getBounds().contains([a.lat, a.lng])).length;
   alBtn.innerHTML = alOn ? `⚠ Warnungen <b>${n}</b>` : "⚠ Warnungen aus"; alBtn.classList.toggle("on", alOn); }
 async function loadAlerts() {
   const cols = "id,source,kind,title,text,severity,lat,lng,starts_at,url,origin";
-  try { ALERTS = await q(sb.from("alerts").select(cols).neq("source", "police").limit(2000)); } catch { ALERTS = []; }
+  // Nur Warnungen, die die Quelle zuletzt noch gemeldet hat (Abruf alle 10 Min.) – Erledigtes bleibt weg
+  const fresh = new Date(Date.now() - 90 * 6e4).toISOString();
+  try { ALERTS = await q(sb.from("alerts").select(cols).neq("source", "police").gte("seen_at", fresh).order("seen_at", {ascending: false}).limit(1000)); } catch { ALERTS = []; }
   try {
     let rows = await q(sb.from("alerts").select(cols).eq("source", "police").order("starts_at", {ascending: false}).range(0, 999));
     if (rows.length === 1000) rows = rows.concat(await q(sb.from("alerts").select(cols).eq("source", "police").order("starts_at", {ascending: false}).range(1000, 1999)));
     POL = rows.map(x => ({pol: true, id: "al:" + x.id, a: x, lat: x.lat, lng: x.lng, t: new Date(x.starts_at).getTime()}));
   } catch { POL = []; }
   drawAlerts(); render(true);
+  if (!alertsLoaded) { alertsLoaded = true; if (/^#a-/.test(location.hash)) route(); }
 }
 function drawAlerts() {
   alLayer.clearLayers(); renderAlBtn(); if (!alOn) return;
@@ -2148,10 +2190,11 @@ function openAlert(a) {
   show("m2", `<button class="x" data-close>×</button><h3>${alIcon(a)} ${esc(a.title)}</h3>
     <div class="loc">${pol ? `Pressemitteilung · <b>${esc(a.origin || "Polizei")}</b> · ${fmtDate(a.starts_at)}` : (nina ? "Amtliche Warnung · Bundesamt für Bevölkerungsschutz (NINA)" : "Verkehrsmeldung · Die Autobahn GmbH des Bundes") + (a.starts_at ? " · seit " + fmtDate(a.starts_at) : "")}</div>
     ${a.text ? `<p style="white-space:pre-line">${esc(a.text)}</p>` : ""}
-    <div class="row"><a class="btn" href="${esc(a.url)}" target="_blank" rel="noopener noreferrer">${pol ? "Ganze Meldung lesen ↗" : "Zur Quelle ↗"}</a><button id="alNear">📍 Posts in der Nähe</button>${pol ? '<button id="alAsk">❓ Dazu fragen</button>' : ""}</div>
+    <div class="row"><a class="btn" href="${esc(a.url)}" target="_blank" rel="noopener noreferrer">${pol ? "Ganze Meldung lesen ↗" : "Zur Quelle ↗"}</a><button id="alNear">📍 Posts in der Nähe</button>${pol ? '<button id="alAsk">❓ Dazu fragen</button>' : ""}<button id="alShare">↗ Teilen</button></div>
     ${pol ? `<p class="loc" style="font-size:11.5px">Quelle: ${esc(a.origin || "Polizei")}, übermittelt durch news aktuell (presseportal.de). Der Punkt zeigt nur die Gemeinde${a.severity ? " (" + esc(a.severity) + ")" : ""} – sie wird automatisch aus dem Text zugeordnet und kann ungenau sein. Die Meldung ist 24 Stunden sichtbar.</p>` : ""}
     ${nina ? '<p class="loc" style="font-size:11.5px">Der Punkt zeigt die Mitte des Warngebiets. Maßgeblich ist immer die Originalmeldung.</p>' : ""}`);
   $("#alNear").onclick = () => { closeModals(); showMap(); map.flyTo([a.lat, a.lng], 13); };
+  $("#alShare").onclick = () => shareAlert(a);
   if ($("#alAsk")) $("#alAsk").onclick = () => { closeModals(); map.setView([a.lat, a.lng], Math.max(map.getZoom(), 13)); pick = null; draft.text = draft.text || ""; openNew("question"); };
 }
 alBtn.onclick = () => { alOn = !alOn; lsSet("point-alerts", alOn); drawAlerts(); };
@@ -2161,6 +2204,16 @@ loadAlerts(); setInterval(loadAlerts, 5 * 6e4);
 /* ---------- Teilen nach außen & aus anderen Apps ---------- */
 async function shareOut(p) {
   const url = WEB + "/p/" + p.id, text = (p.kind === "event" ? "📅 " + p.title : "📍 " + p.text).slice(0, 120);
+  if (navigator.share) { try { await navigator.share({title: "Point – Was passiert wo?", text, url}); return; } catch (e) { if (e.name === "AbortError") return; } }
+  try { await navigator.clipboard.writeText(url); toast("Link kopiert – jetzt z. B. bei WhatsApp einfügen"); } catch { toast(url, 8000); }
+}
+async function sharePoint() {
+  const h = homeCenter(), url = WEB + "/", text = h ? `Was gerade in ${h.label} passiert – Polizei, Feuerwehr und Leute vor Ort auf einer Karte:` : "Was gerade in deinem Ort passiert – Polizei, Feuerwehr und Leute vor Ort auf einer Karte:";
+  if (navigator.share) { try { await navigator.share({title: "Point – Was passiert wo?", text, url}); return; } catch (e) { if (e.name === "AbortError") return; } }
+  try { await navigator.clipboard.writeText(text + " " + url); toast("Text und Link kopiert – jetzt z. B. in die WhatsApp-Gruppe einfügen"); } catch { toast(url, 8000); }
+}
+async function shareAlert(a) {
+  const url = WEB + "/a/" + encodeURIComponent(a.id), text = (a.source === "police" ? "Polizei/Feuerwehr: " : "Warnung: ") + String(a.title || "").slice(0, 110);
   if (navigator.share) { try { await navigator.share({title: "Point – Was passiert wo?", text, url}); return; } catch (e) { if (e.name === "AbortError") return; } }
   try { await navigator.clipboard.writeText(url); toast("Link kopiert – jetzt z. B. bei WhatsApp einfügen"); } catch { toast(url, 8000); }
 }
@@ -2370,7 +2423,7 @@ function openCornerSuggest() {
   if (!requireLogin()) return;
   show("m2", `<button class="x" data-close>×</button><h3>💡 Ecke vorschlagen</h3>
     <p class="loc">Welches Thema bewegt gerade viele? Schlag es vor – das Point-Team eröffnet dazu eine Ecke. Als Ort nehmen wir die aktuelle Kartenmitte.</p>
-    <label class="f">Thema</label><input type="text" id="csTitle" maxlength="80" placeholder="z. B. Stadtfest Hofheim – wie war's?">
+    <label class="f">Thema</label><input type="text" id="csTitle" maxlength="80" placeholder="z. B. Weinfest – wie war's?">
     <label class="f">Warum ist das gerade wichtig? (optional)</label><textarea id="csNote" maxlength="300" style="min-height:60px"></textarea>
     <div class="row"><button class="primary grow" id="csGo">Vorschlag senden</button></div>`);
   $("#csGo").onclick = async () => { const title = $("#csTitle").value.trim(), c = map.getCenter(); if (title.length < 3) return toast("Bitte ein Thema angeben.");
@@ -2391,7 +2444,7 @@ function openFollowHere() {
   if (!requireLogin()) return;
   show("m2", `<button class="x" data-close>×</button><h3>📍 Diesem Ort folgen</h3>
     <p class="loc">Du folgst der aktuellen Kartenmitte – auch wenn du gerade woanders bist. Tipp: Über die Suche oben auf der Karte findest du Orte mit Namen und kannst ihnen direkt folgen (☆).</p>
-    <label class="f">Name des Ortes</label><input type="text" id="pfName" maxlength="80" placeholder="z. B. Kriftel">
+    <label class="f">Name des Ortes</label><input type="text" id="pfName" maxlength="80" placeholder="z. B. Lindau">
     <div class="row"><button class="primary grow" id="pfGo">Folgen</button></div>`);
   $("#pfGo").onclick = () => { const n = $("#pfName").value.trim(); if (n.length < 2) return toast("Bitte einen Namen eingeben."); const c = map.getCenter(); followPlace({label: n, lat: c.lat, lng: c.lng}); };
 }
@@ -2462,7 +2515,7 @@ async function openJournalistRequest() {
     <div class="note warn">Hinweis: „Point-Journalist“ ist eine Auszeichnung innerhalb von Point, kein Presseausweis und kein Arbeitsverhältnis.</div>
     ${asked ? `<div class="note">${asked.status === "open" ? "✓ Deine Bewerbung ist eingegangen – wir melden uns." : asked.status === "ok" ? "✓ Du bist Point-Journalist." : "Deine Bewerbung wurde leider nicht angenommen."}</div>`
       : !me().verified ? '<div class="note warn">Dafür brauchst du zuerst ein verifiziertes Konto.</div><div class="row"><button class="primary" id="jrVerify">Wie werde ich verifiziert?</button></div>'
-      : `<label class="f">Aus welcher Gegend berichtest du?</label><input type="text" id="jrRegion" maxlength="60" placeholder="z. B. Hofheim / Main-Taunus">
+      : `<label class="f">Aus welcher Gegend berichtest du?</label><input type="text" id="jrRegion" maxlength="60" placeholder="z. B. Bamberg / Oberfranken">
         <label class="f">Erzähl kurz von dir (optional)</label><textarea id="jrAbout" maxlength="300" style="min-height:60px"></textarea>
         <div class="row"><button class="primary grow" id="jrGo">Bewerbung senden</button></div>`}`);
   if ($("#jrVerify")) $("#jrVerify").onclick = openVerify;
@@ -2509,7 +2562,7 @@ async function openAdmin() {
 function adminVerify(id) {
   const u = user(id);
   show("m2", `<button class="x" data-close>×</button><h3>🛠 ${esc(u.rawName || u.name)} verifizieren</h3>
-    <p class="loc">Trag den echten Vornamen ein. Das Konto erscheint danach als „Vorname + Nummer“ (z. B. Mesut1) auf der verifizierten Karte.</p>
+    <p class="loc">Trag den echten Vornamen ein. Das Konto erscheint danach als „Vorname + Nummer“ (z. B. Lena1) auf der verifizierten Karte.</p>
     <input type="text" id="avName" maxlength="30" placeholder="Echter Vorname">
     <div class="row"><button class="primary grow" id="avGo">Verifizieren</button></div>`);
   $("#avGo").onclick = async () => { const n = $("#avName").value.trim(); if (n.length < 2) return toast("Bitte den Vornamen eintragen.");
@@ -2858,7 +2911,7 @@ async function onSession(session) {
   S.pstats = {}; S.precent = {};
   await refresh(true);
   subscribeRealtime();
-  if (!booted) { booted = true; if (!location.hash.match(/^#[puc]-/)) applyHome(); updateWeather(); }
+  if (!booted) { booted = true; if (!location.hash.match(/^#([puca]-|@)/)) applyHome(); updateWeather(); }
   if (S.me && S.place && !prev && !location.hash) applyHome();
   handlePendingShare();
   if (S.me && !prev) syncRegion().then(() => { if (!location.hash) applyHome(); });
@@ -2880,7 +2933,7 @@ setTimeout(route, 1200);
 $("#regionBtn").onclick = () => me() ? openPlaceSettings() : openHomeChooser();
 if (!S.seen) { S.seen = true; lsSet("point-seen", true); show("m2", `<button class="x" data-close>×</button><h3>Willkommen bei Point<span style="color:var(--accent)">.</span></h3>
   <p style="font-size:16px">Sieh, was <b>gerade jetzt in deiner Nähe</b> passiert – auf der Karte statt im Algorithmus.</p>
-  <p>📍 <b>Blasen</b> sind Meldungen von Leuten vor Ort. 🚓 Blaue Rauten kommen von Polizei und Feuerwehr.<br>🎬 <b>Clips</b> zeigen Videos aus deiner Gegend. ＋ Mit einem Konto meldest du selbst.</p>
+  <p>🚓 <b>Blaue Rauten</b> sind Pressemeldungen von Polizei und Feuerwehr, ⚠ <b>rote</b> amtliche Warnungen.<br>📍 <b>Blasen</b> sind Beiträge von Leuten vor Ort – je mehr Leute sie bestätigen, desto größer.<br>Lesen geht ohne Konto. Zum Melden und Fragen brauchst du eins.</p>
   <div class="row"><button class="primary grow" id="goStart" style="padding:12px;font-size:15px">📍 Meine Region wählen</button></div>
   <div class="row"><button class="link" data-legal="help">Alles erklärt: So funktioniert's</button></div>`);
   $("#goStart").onclick = () => { if (!homeCenter()) openHomeChooser(); else closeModals(); }; }

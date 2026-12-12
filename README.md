@@ -1,16 +1,16 @@
 # Point – ortsbasiertes Live-Nachrichtenportal
 
 ## Dateien
-- `index.html` – **Live-Version**, verbunden mit Supabase (echte Konten, echte Daten).
-- `demo.html` – Demo-Version mit Beispieldaten, läuft komplett im Browser.
-- `supabase.sql` – Datenbank-Bauplan (ist im Supabase-Projekt eingespielt).
+- `index.html` – die Karten-App, verbunden mit Supabase (echte Konten, echte Daten).
+- `ueber/` – Seite „Über Point“ (für Besucher, Presse, Weitersagen).
+- `orte/` – Liste aller Ortsseiten; `netlify/edge-functions/ort/` baut die Ortsseiten `/ort/<name>` (Polizei, Feuerwehr, Warnungen, Leute vor Ort, letzte 48 Std.).
+- `netlify/edge-functions/share.js` – Vorschau für geteilte Links `/p/<id>` (Beiträge) und `/a/<id>` (Meldungen).
+- `site.css`, `fonts/` – Gestaltung der Textseiten (Schrift: Barlow, SIL Open Font License).
+- `sitemap.xml`, `robots.txt`, `<schlüssel>.txt` – für Suchmaschinen; `.github/workflows/indexnow.yml` meldet neue Seiten an Bing & Co.
+- `supabase.sql` – Datenbank-Bauplan.
 - `datenschutz.html` – Datenschutzerklärung (eigene Seite, wird auch in Point angezeigt).
-- `owner.js` – Name, Anschrift, E-Mail des Betreibers: **hier ausfüllen**, erscheint in Impressum, AGB und Datenschutzerklärung.
-
-## Demo ausprobieren
-`demo.html` öffnen (am besten in Chrome).
-Testkonten: `lena@demo.de`, `paul@demo.de`, `deniz@demo.de`, `news99@demo.de` – Passwort `demo1234`.
-Zurücksetzen: Profil → ⚙ Profil & Einstellungen → „Demo komplett zurücksetzen“.
+- `owner.js` – Angaben zum Betreiber für Impressum, AGB und Datenschutzerklärung.
+- `404.html` – Seite für falsche Adressen.
 
 ## Was drin ist
 | Bereich | Funktionen |
@@ -39,8 +39,7 @@ Getestet: 70 automatische Browsertests (inkl. Kamera-Aufnahme) und 59 Datenbank-
 1. **Supabase** (kostenlos): supabase.com → Konto → *New project* (Region Frankfurt) → *SQL Editor* → `supabase.sql` einfügen → *Run* → *Authentication → Sign In / Providers → Email*: „Confirm email“ AN → *Project Settings → API*: **Project URL** und **anon public** Key an Claude schicken.
 2. **GitHub** (kostenlos): Konto auf github.com anlegen und in claude.ai unter Einstellungen → Connectors mit GitHub verbinden. Dann legt Claude den Code dort ab – mit Versionsgeschichte. Das ist auch die Grundlage für „dezentral“ (Open Source).
 3. **Netlify** (kostenlos): mit dem GitHub-Konto anmelden → Projekt aus GitHub verbinden → jede Änderung geht automatisch online.
-4. **Nebentätigkeit klären**: Sobald Geld fließt (Werbung), vorher beim Dienstherrn anzeigen (§ 40 BeamtStG) und an Gewerbe/Steuer denken.
-5. **Demo testen** und Feedback geben.
+4. **Steuer und Gewerbe klären**, sobald Geld fließt (Werbung).
 
 ## Später (kostet Geld oder braucht Nutzer)
 - 🔴 Live-Streaming vom Ort des Geschehens: braucht einen Streaming-Dienst (Kosten pro Minute) – sinnvoll, sobald es Nutzer gibt.

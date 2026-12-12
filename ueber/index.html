@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Über Point – was gerade in deinem Ort passiert, auf einer Karte</title>
+<meta name="description" content="Point zeigt auf einer Live-Karte, was gerade in deiner Nähe passiert: Meldungen von Polizei und Feuerwehr, amtliche Warnungen und Beiträge von Leuten vor Ort. Kostenlos, ohne Algorithmus, nach 24 Stunden wieder von der Karte.">
+<link rel="canonical" href="https://point-livekarte.netlify.app/ueber/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Point"><meta property="og:locale" content="de_DE">
+<meta property="og:title" content="Sirenen gehört? Point zeigt, was los ist.">
+<meta property="og:description" content="Polizei, Feuerwehr, Warnungen und Leute vor Ort – live auf einer Karte. Kostenlos.">
+<meta property="og:url" content="https://point-livekarte.netlify.app/ueber/"><meta property="og:image" content="https://point-livekarte.netlify.app/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#eef1f4">
+<link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="preload" href="/fonts/barlow-sc-700.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/site.css">
+</head>
+<body><div class="wrap">
+<header class="top"><a class="brand" href="/">Point<i>.</i></a><nav><a href="/">Karte</a><a href="/orte/">Orte</a><a href="/ueber/" aria-current="page">Über Point</a></nav></header>
+<main>
+<div class="sign" aria-hidden="true"><span><b>Dein Ort</b><small>gerade jetzt</small></span></div>
+<h1>Sirenen gehört? Point zeigt, was los ist.</h1>
+<p class="lead">Point ist eine Karte für das, was gerade in deiner Nähe passiert. Meldungen von Polizei und Feuerwehr, amtliche Warnungen und Beiträge von Leuten, die selbst vor Ort sind, an einer Stelle. Nach 24 Stunden verschwindet alles wieder von der Karte.</p>
+<div class="actions"><a class="btn go" href="/">Karte öffnen</a><a class="btn" href="/orte/">Deinen Ort finden</a></div>
+
+<h2>Woher die Meldungen kommen</h2>
+<ul class="sources">
+  <li class="s-police"><h3>Polizei</h3><p>Pressemitteilungen der Polizeipräsidien, alle fünf Minuten übernommen. Der Punkt zeigt die Gemeinde, nicht die Hausnummer.</p></li>
+  <li class="s-fire"><h3>Feuerwehr und Zoll</h3><p>Einsatzberichte der Pressestellen. Vermisste und Fahndungen zeigt Point bewusst nicht.</p></li>
+  <li class="s-warn"><h3>Warnungen und Verkehr</h3><p>Amtliche Warnungen aus NINA, Hochwasser, Sperrungen der Autobahn GmbH.</p></li>
+  <li class="s-people"><h3>Leute vor Ort</h3><p>Beiträge mit Standort. Bestätigen kann nur, wer verifiziert ist und höchstens zwei Kilometer entfernt.</p></li>
+</ul>
+
+<h2>Was Point anders macht</h2>
+<ul class="facts">
+  <li><h3>Kein Algorithmus</h3><p>Die Reihenfolge ergibt sich aus Nähe und Uhrzeit. Was dich betrifft, steht oben, nicht was am lautesten ist.</p></li>
+  <li><h3>Nur Aktuelles auf der Karte</h3><p>Nach 24 Stunden wandert alles ins Archiv. Wer zurückschauen will, wählt ein Datum.</p></li>
+  <li><h3>Wahrheit kommt von vor Ort</h3><p>Ein Beitrag wächst, wenn Leute in der Nähe ihn bestätigen. Widersprechen sie, wird er grau.</p></li>
+  <li><h3>Privatsphäre eingebaut</h3><p>Versteckt posten blendet den Namen aus und verschiebt den Ort um etwa 600 Meter. Konten gibt es ab 16 Jahren, unter 18 ist versteckt Pflicht.</p></li>
+  <li><h3>Kostenlos und ohne Konto lesbar</h3><p>Zum Lesen brauchst du nichts. Ein Konto brauchst du nur, um selbst zu melden oder zu fragen.</p></li>
+</ul>
+
+<h2>Für Vereine, Gemeinden und Lokalredaktionen</h2>
+<p>Jede Stadt ab 20.000 Einwohnern hat eine eigene Seite, zum Beispiel <a href="/ort/kassel">Kassel</a> oder <a href="/ort/rosenheim">Rosenheim</a>. Ihr dürft sie gern verlinken. Behörden, Feuerwehren und Vereine können in der App ein Abzeichen für ihr offizielles Konto beantragen. Wer regelmäßig aus seiner Gegend berichten möchte, kann sich als Point-Journalistin oder Point-Journalist melden.</p>
+
+<h2>Weitersagen</h2>
+<p>Point wird erst gut, wenn Leute aus deinem Ort mitmachen. Am schnellsten geht es über eure Nachbarschafts- oder Vereinsgruppe:</p>
+<p class="copy" id="shareText">Wenn ihr mal Sirenen oder einen Hubschrauber hört: Auf Point seht ihr auf einer Karte, was in der Gegend los ist – Polizei, Feuerwehr, Warnungen und Leute vor Ort. Kostenlos: https://point-livekarte.netlify.app</p>
+<div class="actions"><button class="btn go" id="share" type="button">Text teilen</button><button class="btn" id="copy" type="button">Text kopieren</button></div>
+<p class="hint" id="done" role="status"></p>
+
+<h2>Als App auf dem Handy</h2>
+<p><strong>iPhone:</strong> Point in Safari öffnen, unten auf Teilen tippen, dann „Zum Home-Bildschirm“.<br>
+<strong>Android:</strong> Point in Chrome öffnen, oben rechts das Menü, dann „App installieren“.</p>
+</main>
+<footer class="foot"><nav><a href="/">Live-Karte</a><a href="/orte/">Alle Orte</a><a href="/datenschutz.html">Datenschutz</a><a href="/#impressum">Impressum</a><a href="/#regeln">Regeln</a></nav>
+<p>Maßgeblich ist immer die Originalmeldung der jeweiligen Behörde. Point ist kein Notruf: im Notfall 110 oder 112.</p></footer>
+</div>
+<script>
+var t = document.getElementById("shareText").textContent, done = document.getElementById("done"), sh = document.getElementById("share");
+if (!navigator.share) sh.hidden = true;
+sh.onclick = function () { navigator.share({title: "Point", text: t.replace(/https:\S+$/, "").trim(), url: "https://point-livekarte.netlify.app"}).catch(function () {}); };
+document.getElementById("copy").onclick = function () {
+  (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(function () { done.textContent = "Kopiert. Jetzt in die Gruppe einfügen."; },
+    function () { done.textContent = "Kopieren ging nicht – bitte den Text oben markieren."; });
+};
+</script>
+</body>
+</html>

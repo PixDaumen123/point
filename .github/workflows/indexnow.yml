@@ -1,0 +1,33 @@
+# Meldet die Seiten von Point an Suchmaschinen (Bing, Yandex, Seznam, Naver – über IndexNow, kostenlos, ohne Konto).
+# Läuft nach jeder Änderung an der sitemap.xml und jeden Montag, weil sich die Ortsseiten ständig ändern.
+# Google nimmt an IndexNow nicht teil – dafür einmalig die Google Search Console einrichten (siehe Projektstand).
+name: Suchmaschinen benachrichtigen
+on:
+  push:
+    branches: [main]
+    paths: ["sitemap.xml", "ueber/**", "orte/**", "netlify/edge-functions/ort/**"]
+  schedule:
+    - cron: "43 6 * * 1"
+  workflow_dispatch:
+jobs:
+  indexnow:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Warten, bis Netlify die neue Version veröffentlicht hat
+        if: github.event_name == 'push'
+        run: sleep 240
+      - name: Seiten melden
+        run: |
+          HOST="point-livekarte.netlify.app"
+          KEY="120c7b1e05008b25c37aab1bcf2c0830"
+          CODE=$(curl -s -o /dev/null -w '%{http_code}' "https://$HOST/$KEY.txt")
+          if [ "$CODE" != "200" ]; then echo "::error::Schlüsseldatei nicht erreichbar ($CODE)"; exit 1; fi
+          URLS=$(grep -o '<loc>[^<]*</loc>' sitemap.xml | sed -e 's/<loc>//' -e 's/<\/loc>//' | jq -R . | jq -s .)
+          jq -n --arg host "$HOST" --arg key "$KEY" --argjson urls "$URLS" \
+            '{host: $host, key: $key, keyLocation: ("https://" + $host + "/" + $key + ".txt"), urlList: $urls}' > body.json
+          echo "Melde $(jq '.urlList | length' body.json) Adressen"
+          CODE=$(curl -s -o resp.txt -w '%{http_code}' -X POST "https://api.indexnow.org/indexnow" \
+            -H "Content-Type: application/json; charset=utf-8" --data @body.json)
+          echo "Antwort: $CODE"; cat resp.txt; echo
+          case "$CODE" in 200|202) ;; *) echo "::error::IndexNow hat mit $CODE geantwortet"; exit 1;; esac

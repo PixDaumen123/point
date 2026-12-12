@@ -1,5 +1,5 @@
 // Point – Service Worker: installierbar, Push-Benachrichtigungen. Daten kommen immer frisch vom Server.
-const CACHE = "point-shell-v6";
+const CACHE = "point-shell-v7";
 self.addEventListener("install", e => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c => c.addAll(["/", "/icon.svg", "/manifest.webmanifest"]))); });
 self.addEventListener("activate", e => e.waitUntil((async () => {
   for (const k of await caches.keys()) if (k !== CACHE) await caches.delete(k);
@@ -7,7 +7,7 @@ self.addEventListener("activate", e => e.waitUntil((async () => {
 })()));
 self.addEventListener("fetch", e => {
   const u = new URL(e.request.url);
-  if (e.request.method !== "GET" || u.origin !== location.origin || u.pathname.startsWith("/p/")) return;   // Supabase, Karten, Vorschau-Seiten nie zwischenspeichern
+  if (e.request.method !== "GET" || u.origin !== location.origin || /^\/(p|a|ort|orte)(\/|$)/.test(u.pathname)) return;   // Supabase, Karten, Vorschau- und Ortsseiten nie zwischenspeichern
   e.respondWith(fetch(e.request).then(r => { const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); return r; })
     .catch(() => caches.match(e.request)));
 });
